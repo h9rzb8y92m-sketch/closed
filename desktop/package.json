@@ -1,0 +1,57 @@
+{
+  "name": "closed-fuga-dall-iperarredo",
+  "productName": "CLOSED - Fuga dall Iperarredo",
+  "version": "3.0.2",
+  "description": "CLOSED! - Fuga dall'Iperarredo",
+  "author": "ORENSO",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "gioco": "npm --prefix .. run build:single && node prepara.mjs",
+    "prova": "npm run gioco && electron .",
+    "windows": "npm run gioco && electron-builder --win dir --x64 --publish never && node zippa.mjs"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "it.orenso.closed",
+    "copyright": "ORENSO",
+    "directories": {
+      "output": "../out-windows",
+      "buildResources": "risorse"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "gioco/**",
+      "risorse/icona.png"
+    ],
+    "electronLanguages": [
+      "it",
+      "en-US"
+    ],
+    "compression": "maximum",
+    "win": {
+      "target": [
+        "dir"
+      ],
+      "icon": "risorse/icona.ico",
+      "executableName": "CLOSED"
+    },
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "onlyLoadAppFromAsar": true
+    },
+    "extraFiles": [
+      {
+        "from": "LEGGIMI.txt",
+        "to": "LEGGIMI.txt"
+      }
+    ]
+  }
+}

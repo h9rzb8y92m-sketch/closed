@@ -1,0 +1,86 @@
+# Crediti audio
+
+Tutti i brani musicali sono originali e sintetizzati dal codice (`src/core/songs.ts`).
+
+I 78 campioni in `src/assets/campioni.json` sono stati ritagliati e convertiti in mono dal pacchetto *Sounds of KSHMR Vol. 3*, preso dalla cartella THINGS/KITs. I file originali non sono stati modificati.
+
+| File nel gioco | Campione originale |
+| --- | --- |
+| `checkpoint.mp3` | KSHMR_Game_FX_07_Checkpoint.wav |
+| `item.mp3` | KSHMR_Game_FX_17_Item_Pickup.wav |
+| `jump.mp3` | KSHMR_Game_FX_19_Jump_Lil_Guy.wav |
+| `lily.mp3` | KSHMR_Game_FX_20_Jump_Lily_Pad.wav |
+| `death1.mp3` | KSHMR_Game_FX_08_Death.wav |
+| `death2.mp3` | KSHMR_Game_FX_13_Death.wav |
+| `hitwall.mp3` | KSHMR_Game_FX_34_You_Hit_A_Wall.wav |
+| `hurt.mp3` | KSHMR_Game_FX_37_You've_Been_Hit.wav |
+| `kill1.mp3` | KSHMR_Game_FX_23_Killed_The_Bad_Guy.wav |
+| `kill2.mp3` | KSHMR_Game_FX_24_Killed_The_Bad_Guy.wav |
+| `select.mp3` | KSHMR_Game_FX_30_Select.wav |
+| `skip.mp3` | KSHMR_Game_FX_31_Skip_Dialogue.wav |
+| `teleport.mp3` | KSHMR_Game_FX_32_Teleport.wav |
+| `victory.mp3` | KSHMR_Game_FX_33_Victory.wav |
+| `youwin.mp3` | KSHMR_Game_FX_36_You_Win_C.wav |
+| `youlose.mp3` | KSHMR_Game_FX_35_You_Lose_Am.wav |
+| `life.mp3` | KSHMR_Game_FX_16_Extra_Life.wav |
+| `charge.mp3` | KSHMR_Game_FX_06_Charge_Up.wav |
+| `ability.mp3` | KSHMR_Game_Music_FX_06_New_Ability_Acquired!_F.wav |
+| `ohno.mp3` | KSHMR_Game_Music_FX_09_Oh_No!_C#.wav |
+| `wow.mp3` | KSHMR_Game_Music_FX_16_Wow_Gm.wav |
+| `dream.mp3` | KSHMR_Game_Music_FX_04_Dream_Sequence_Gm.wav |
+| `alarm.mp3` | KSHMR_Game_FX_01_Alarm_C.wav |
+| `beam.mp3` | KSHMR_Game_FX_04_Beam_Me_Up.wav |
+| `wood1.mp3` | KSHMR_Acoustic_Misc_15_Wood_Hit.wav |
+| `wood2.mp3` | KSHMR_Acoustic_Misc_14_Wood_Flam.wav |
+| `woodsplit.mp3` | KSHMR_Acoustic_Misc_16_Wood_Split.wav |
+| `knock.mp3` | KSHMR_Acoustic_Misc_06_Knock.wav |
+| `jingle.mp3` | KSHMR_Acoustic_Misc_07_Metal_Jingle.wav |
+| `glass.mp3` | KSHMR_Acoustic_Misc_05_Glass_Ting.wav |
+| `champagne.mp3` | KSHMR_Acoustic_Misc_01_Champagne_Bottle.wav |
+| `thud1.mp3` | KSHMR_Percussion_Low_03_A.wav |
+| `thud2.mp3` | KSHMR_Percussion_Low_15_D.wav |
+| `thud3.mp3` | KSHMR_Orchestral_Drum_Low_13.wav |
+| `boom.mp3` | KSHMR_Orchestral_Deep_Impact_02.wav |
+| `flam.mp3` | KSHMR_Orchestral_Flam_Low_02.wav |
+| `vibraslap.mp3` | KSHMR_Percussion_High_Vibraslap_A.wav |
+| `guiro.mp3` | KSHMR_Percussion_High_Guiro.wav |
+| `horn.mp3` | KSHMR_Air_Horn_02_C.wav |
+| `warhorn.mp3` | KSHMR_War_Horn_06_C_Natural.wav |
+| `gong.mp3` | KSHMR_Chinese_Gong_03.wav |
+| `flame.mp3` | KSHMR_Fire_01_Flame_Woosh.wav |
+| `flamer.mp3` | KSHMR_Fire_03_Flamethrower.wav |
+| `sizzle.mp3` | KSHMR_Fire_06_Sizzle.wav |
+| `splash.mp3` | KSHMR_Water_04_Splash.wav |
+| `rocket.mp3` | KSHMR_Wind_06_Rocket.wav |
+| `crow.mp3` | KSHMR_Animals_10_Crow_C#.wav |
+| `owl.mp3` | KSHMR_Animals_45_Owl_A#.wav |
+| `ice.mp3` | KSHMR_Earth_07_Low_Ice_Please.wav |
+| `door.mp3` | KSHMR_Earth_11_Zeus_Door_Closing.wav |
+| `tapestop.mp3` | KSHMR_Tape_Stop_02.wav |
+| `ghost.mp3` | KSHMR_Ambiance_Ghosts_03_Bm.wav |
+| `timproll.mp3` | KSHMR_Timpani_Roll_02_D#.wav |
+| `sprinkle.mp3` | KSHMR_Ambiance_Sprinkles_11_G#.wav |
+| `exhaust.mp3` | KSHMR_Exhaust_02.wav |
+| `clap.mp3` | KSHMR_Human_Stack_Clap_11_Tight.wav |
+| `scratch.mp3` | KSHMR_Vinyl_Scratch_03_110.wav |
+| `d_kickN.wav` | KSHMR_Acoustic_Kick_13_Natural.wav |
+| `d_kickP.wav` | KSHMR_Punchy_Kick_05_D#.wav |
+| `d_kickB.wav` | KSHMR_Stadium_Kick_01_Airy.wav |
+| `d_snareA.wav` | KSHMR_Acoustic_Snare_08_D.wav |
+| `d_snareH.wav` | KSHMR_Hard_Snare_03_D#.wav |
+| `d_rim.wav` | KSHMR_Acoustic_Misc_08_Rim_.wav |
+| `d_hat.wav` | KSHMR_Acoustic_Closed_Hat_01_Clean.wav |
+| `d_pedal.wav` | KSHMR_Acoustic_Closed_Hat_13_Pedal.wav |
+| `d_openhat.wav` | KSHMR_Acoustic_Open_Hat_08_Open_and_Close.wav |
+| `d_ride.wav` | KSHMR_Acoustic_Ride_05.wav |
+| `d_crash.wav` | KSHMR_Acoustic_Crash_05.wav |
+| `d_snap.wav` | KSHMR_Snap_15_Dry.wav |
+| `d_clapD.wav` | KSHMR_Clap_Classic_04.wav |
+| `d_shaker.wav` | KSHMR_Shaker_02_A.wav |
+| `d_tamb.wav` | KSHMR_Tambourine_01.wav |
+| `d_conga.wav` | KSHMR_Percussion_High_Conga_G.wav |
+| `d_woodblk.wav` | KSHMR_Percussion_High_Wooden_07_G#.wav |
+| `d_sleigh.wav` | KSHMR_Acoustic_Misc_11_Sleigh_Bells.wav |
+| `d_timp.wav` | KSHMR_Timpani_Hit_02_A.wav |
+| `d_cow.wav` | KSHMR_Percussion_High_Cowbell_G#.wav |
+| `d_orch.wav` | KSHMR_Orchestral_Drum_Low_15.wav |

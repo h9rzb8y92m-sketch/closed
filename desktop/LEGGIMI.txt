@@ -1,0 +1,43 @@
+CLOSED! - Fuga dall'Iperarredo
+An ORENSO Production
+Versione 3.0.2 per Windows 10 e 11 (64 bit)
+
+
+COME SI AVVIA
+
+1. Estrai tutto lo zip: tasto destro sul file, "Estrai tutto...". Non avviare il gioco da dentro lo zip.
+2. Apri la cartella CLOSED-Windows e fai doppio clic su CLOSED.exe.
+3. Se compare "PC protetto da Windows", clicca "Ulteriori informazioni" e poi "Esegui comunque".
+   Succede perche' il programma non ha una firma digitale.
+
+Non si installa niente. Per toglierlo basta cancellare la cartella.
+Non spostare CLOSED.exe da solo: gli servono gli altri file della cartella.
+
+
+COMANDI
+
+                          Tastiera            Controller (tipo Xbox)
+Muoversi                  WASD o frecce       levetta sinistra
+Saltare                   Spazio              A
+Smontare                  F                   X
+Leggere, aprire           E                   Y
+Trasformarsi in mobile    Q                   B
+Menu                      Esc                 Start
+Schermo intero            F11 o Alt+Invio     -
+
+
+INTERFACCIA
+
+Si ingrandisce da sola in proporzione al monitor.
+Per averla piu' piccola o piu' grande: Menu > Opzioni > Grandezza dell'interfaccia.
+
+
+SE QUALCOSA NON VA
+
+- Va a scatti: Menu > Opzioni > Grafica leggera.
+- La finestra resta nera o non compare: aggiorna i driver della scheda video e riprova.
+- I progressi si salvano sul PC, in %APPDATA%\CLOSED - Fuga dall Iperarredo.
+  Sono separati da quelli del telefono.
+
+
+Le licenze di Electron e Chromium sono nei file LICENSE.electron.txt e LICENSES.chromium.html.

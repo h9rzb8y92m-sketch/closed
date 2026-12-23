@@ -1,0 +1,145 @@
+// Cuore del gioco: loop a passo fisso, stati, transizioni, scene scriptate, checkpoint e respawn.
+import { PC } from './Desktop';
+import { Pad } from './Pad';
+import * as THREE from 'three';
+import { G } from './ctx';
+import { InputManager } from './InputManager';
+import { AudioEngine } from './AudioEngine';
+import { SaveManager } from './SaveManager';
+import { CameraController } from './CameraController';
+import { ParticleSystem } from '../graphics/ParticleSystem';
+import { CUT, mesh } from '../graphics/Shape';
+import { Player } from '../entities/Player';
+import { Level, tickWater, Theme } from '../levels/LevelBuilder';
+import { FLOORS, floorDef } from '../levels';
+import { HUD, $, el, tap } from '../ui/HUD';
+import { DevMode } from '../ui/DevMode';
+import { Regia, tier } from './Regia';
+import { Haptics, type Cue } from './Haptics';
+import { Gnuffo } from '../entities/Gnuffo';
+import { Wits } from './Wits';
+import { LANGS, T, type Lang } from './i18n';
+import { playIntro } from './Intro';
+import { RELEASED, VERSION } from '../version';
+import type { Trap } from '../entities/Traps';
+import type { Flag, Item } from '../entities/Interactables';
+import { clamp } from './util';
+
+const DT = 1 / 60;
+/** Copione: `yield n` aspetta n secondi, `yield () => bool` aspetta una condizione. */
+export type Script = Generator<number | (() => boolean), void, void>;
+
+export class Game {
+  state: 'boot' | 'title' | 'play' = 'boot';
+  scene = new THREE.Scene(); renderer: THREE.WebGLRenderer; private hemi = new THREE.HemisphereLight(0xffffff, 0xb0a090, 1.7); private sun = new THREE.DirectionalLight(0xffffff, 2.2); private lamp = new THREE.PointLight(0xffe2b0, 0, 15, 1.2);
+  private acc = 0; private last = 0; private stop = 0; private scripts: { g: Script; w: number | (() => boolean); keep: boolean }[] = []; private uis: (() => void)[] = []; private cur: Item | null = null;
+  private slow = 0; private fpsT = 0; private fpsN = 0; private pr = 1; private saveT = 0; private stuck = 0; private foundM: THREE.Mesh | null = null; focus: THREE.Vector3 | null = null; private pad = new Pad(); private sunOff = new THREE.Vector3(-8, 17, 7); private busy = false; private fading = false; private fog: THREE.Fog | null = null; private hemi0 = 1;
+  /** disattiva suoni e rendering durante il collaudo automatico */ silent = false; frozen = false; noIntro = false; deathsHere = 0; ending = false;
+
+  constructor() {
+    G.game = this; G.save = new SaveManager(); G.input = new InputManager($('touch'), $('stick')); G.audio = new AudioEngine(); G.cam = new CameraController(); G.haptics = new Haptics(); document.documentElement.lang = G.save.d.lang; G.fx = new ParticleSystem();
+    this.renderer = new THREE.WebGLRenderer({ canvas: $('gl') as HTMLCanvasElement, antialias: true, powerPreference: 'high-performance' }); const r = this.renderer; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.outputColorSpace = THREE.SRGBColorSpace;
+    this.sun.castShadow = true; const s = this.sun.shadow; s.mapSize.set(1024, 1024); s.bias = -0.0006; s.normalBias = 0.03; const c = s.camera; c.left = c.bottom = -17; c.right = c.top = 17; c.near = 1; c.far = 60; this.scene.add(this.hemi, this.sun, this.sun.target, this.lamp, G.fx.group);
+    G.player = new Player(); this.scene.add(G.player.hero.root, G.player.corpse.root); G.hud = new HUD(); G.dev = new DevMode(); G.regia = new Regia(); G.gnuffo = new Gnuffo(); G.wits = new Wits(); G.player.refreshLook();
+    G.input.onAny = () => G.audio.unlock(); G.input.jumpAllowed = () => G.save.skill('salto'); G.input.onKey = (k) => { if (k === 'escape' || k === 'p') { if (this.uis.length) this.uis[this.uis.length - 1](); else if (this.state === 'play') G.hud.menu(); } else if ((k === 'e' || k === 'enter' || k === ' ') && !$('dialog').hidden) G.hud.closeDialog(); else if ((k === 'e' || k === 'enter') && this.state === 'play') G.regia.nudge(); };
+    this.quality(); let dpr = devicePixelRatio; addEventListener('resize', () => { if (devicePixelRatio !== dpr) { dpr = devicePixelRatio; this.quality(); } else this.resize(); }); addEventListener('orientationchange', () => setTimeout(() => this.resize(), 120)); this.resize();
+    addEventListener('pagehide', () => { G.save.write(); G.regia.saveAlbum(); }); document.addEventListener('visibilitychange', () => { this.last = 0; G.input.release(); if (document.hidden) { G.save.write(); if (this.state === 'play' && !this.uis.length && !this.busy) G.hud.menu('opzioni'); } });
+  }
+  // ───────────── resa ─────────────
+  quality() { const lo = G.save.d.lowfx; this.pr = Math.min(devicePixelRatio || 1, lo ? 1.1 : PC ? 3 : 2); G.fx.mul = lo ? 0.5 : 1; this.renderer.setPixelRatio(this.pr); const sz = lo ? 512 : PC ? 2048 : 1024; if (this.sun.shadow.mapSize.x !== sz) { this.sun.shadow.mapSize.set(sz, sz); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; } this.resize(); }
+  private resize() { const w = innerWidth, h = innerHeight; this.renderer.setSize(w, h, false); G.cam.resize(w, h); }
+  theme(t: Theme) { this.scene.background = new THREE.Color(t.bg); this.fog = t.fog ? new THREE.Fog(t.bg, t.fog[0], t.fog[1]) : null; this.hemi.color.set(t.sky); this.hemi.groundColor.set(t.ground); this.hemi0 = t.hemi * 0.8; this.sun.color.set(t.sun); this.sun.intensity = t.sunI * 1.12; this.sunOff.set(t.sunDir[0] * 1.15, t.sunDir[1] * 0.8, t.sunDir[2] * 0.9); this.lamp.intensity = t.lamp ?? 0; }
+  render(a: number, dt = 0) {
+    const p = G.player, r = p.hero.root; p.render(a); if (dt) G.cam.update(dt, r.position, p.state === 'alive' ? p.vel.x : 0, p.state === 'alive' ? p.vel.z : 0, this.focus);
+    // la mappa d'ombra segue la scena a scatti di un texel per non sfarfallare
+    const f = G.cam.focus, q = 34 / 1024 * 4, x = Math.round(f.x / q) * q, z = Math.round((f.z - 1.5) / q) * q; this.sun.target.position.set(x, f.y, z); this.sun.position.set(x + this.sunOff.x, f.y + this.sunOff.y, z + this.sunOff.z); this.lamp.position.set(r.position.x, r.position.y + 5, r.position.z + 2.4);
+    this.hemi.intensity = this.hemi0 * (G.cam.map ? 1.5 : 1); this.scene.fog = G.cam.map || G.cam.mul > 1 ? null : this.fog; CUT.hero.value.set(r.position.x, r.position.y, r.position.z, (this.state === 'play' || this.state === 'title') && !G.cam.map && !G.cam.cine ? 1 : 0); CUT.eye.value.copy(G.cam.cam.position); this.renderer.shadowMap.autoUpdate = false; this.renderer.shadowMap.needsUpdate = !dt || dt < 0.001 || ++this.shN % this.shEvery === 0; this.renderer.render(this.scene, G.cam.cam); G.regia.capture(this.renderer, G.cam.cam); if (dt) G.dev.frame(dt);
+  }
+  start() { const loop = (t: number) => { requestAnimationFrame(loop); if (!this.frozen) this.frame(t); }; requestAnimationFrame(loop); }
+  private frame(t: number) {
+    if (!this.last) this.last = t; let dt = (t - this.last) / 1000; this.last = t; if (dt > 0.25) dt = 0.25; this.pad.poll(dt); this.adapt(dt);
+    this.acc = Math.min(this.acc + dt, DT * 6); while (this.acc >= DT) { this.acc -= DT; this.step(DT); }
+    if (G.level) { tickWater(G.level.time); this.render(this.acc / DT, dt); }
+  }
+  /** Se il telefono fatica abbassa la risoluzione prima che se ne accorga il giocatore. */
+  /** ogni quanti fotogrammi si ridisegnano le ombre: 1 di norma, di più sui telefoni in affanno */ private shEvery = 1; private shN = 0;
+  private adapt(dt: number) { this.fpsT += dt; this.fpsN++; if (this.fpsT < 1.5) return; const f = this.fpsN / this.fpsT; this.fpsT = this.fpsN = 0; if (f < 47 && f > 5) this.slow++; else this.slow = Math.max(0, this.slow - 1); if (this.slow >= 2 && this.pr > 1) { this.slow = 0; this.pr = Math.max(1, this.pr * 0.8); this.renderer.setPixelRatio(this.pr); this.resize(); } else if (this.slow >= 2 && this.shEvery < 3) { this.slow = 0; this.shEvery++; } }
+
+  // ───────────── simulazione ─────────────
+  step(dt: number) {
+    G.input.update(dt); if (this.uis.length) return; if (this.stop > 0) { this.stop -= dt; return; } if (!G.level) return;
+    for (let i = 0; i < this.scripts.length; i++) { const s = this.scripts[i]; if (typeof s.w === 'number') { s.w -= dt; if (s.w > 0) continue; } else if (!s.w()) continue; const r = s.g.next(); if (r.done) { this.scripts.splice(i--, 1); } else s.w = r.value; if (this.uis.length) break; }
+    const p = G.player; p.step(dt); G.regia.step(dt); G.gnuffo.step(dt); G.wits.step(dt); const sf = G.level.flags[G.save.d.flag]; p.sheltered = !!sf && Math.hypot(p.pos.x - sf.sx, p.pos.z - sf.sz) < 1.1 && Math.abs(p.pos.y - sf.y) < 1; G.level.update(dt); G.fx.floor = p.ground ? p.pos.y : G.fx.floor; G.fx.step(dt);
+    if (this.state !== 'play') return;
+    if (!this.ending) { G.save.d.time += dt; this.saveT += dt; if (this.saveT > 8) { this.saveT = 0; G.save.write(); } }
+    let best: Item | null = null, bd = 9; if (p.state === 'alive' && !p.disguise) for (const i of G.level.items) { const d = i.dist(); if (d < i.r && d < bd && i.enabled && i.prompt()) { bd = d; best = i; } } this.cur = best; G.hud.update(dt, best ? best.prompt() : null);
+    if (p.state === 'alive' && G.input.take('act') && this.cur) (this.cur as Item).use();
+    if (p.state === 'dead' && !this.busy) { if (p.deadT > 0.62 && !this.fading) { this.fading = true; $('fade').classList.add('on'); } if (p.deadT > 0.78) this.respawn(); }
+  }
+  run(f: () => Script, keep = false) { this.scripts.push({ g: f(), w: 0, keep }); }
+  /** Interrompe i copioni legati alla vita corrente (non quelli marcati `keep`). */
+  private cutScripts() { this.scripts = this.scripts.filter((s) => s.keep); }
+  hitstop(t: number) { this.stop = Math.max(this.stop, t); }
+  /** Cambia lingua: i cartelli sono dipinti sulle insegne, quindi il reparto si ridipinge dal numeretto attuale. */
+  setLang(l: Lang) { const d = G.save.d; if (d.lang === l) return; d.lang = l; document.documentElement.lang = l; G.save.write(); G.hud.refresh(); G.dev.relabel(); G.regia.drawBoard(); if (this.state === 'title') this.title(); else this.goto(d.floor, 'plain', { flag: d.flag, card: false }); }
+  pushUI(close: () => void) { if (!this.uis.length) G.wits?.pause(); this.uis.push(close); G.input.release(); } popUI() { this.uis.pop(); G.input.release(); this.last = 0; if (!this.uis.length) G.wits?.resume(); } get inUI() { return this.uis.length > 0; }
+
+  onDeath(cause: string, kind = 'fall', by: Trap | null = null) { const d = G.save.d; if (!this.ending) { d.deaths++; d.killers[cause] = (d.killers[cause] ?? 0) + 1; } this.deathsHere++; this.stuck++; G.hud.deaths(d.deaths, true); G.haptics.play(kind as Cue); G.audio.duck(0.25, 0.45); if (!this.ending) G.regia.death(kind, cause, by); if (this.stuck === 20) G.game.run(function* () { yield 2.2; G.regia.say('Un commesso si è offerto di portarla in braccio. Lo trova nel menu. Che vergogna.', 4.5); }, true); }
+  get mercy() { return this.stuck >= 20 && G.save.d.flag < G.level.flags.length - 1; }
+  skipSection() { const f = G.level.flags[G.save.d.flag + 1]; if (f) { G.save.d.carried++; this.checkpoint(f); this.respawn(); G.audio.sfx('laugh'); G.hud.card('Attenzione, cliente di passaggio', 'PORTATO IN BRACCIO'); G.regia.say(G.save.d.carried > 1 ? T('È la {n}ª volta. Il commesso ha chiesto un aumento.', { n: G.save.d.carried }) : 'Il commesso l’ha cullata un pochino. C’è il video.', 4); } }
+  private respawn() { this.cutScripts(); this.focus = null; const L = G.level; L.resetTraps(); this.toFlag(); G.cam.snap(G.player.pos); G.audio.sfx('blip'); G.regia.newLife(); G.gnuffo.home(); G.wits.newLife(); if (this.fading) { this.fading = false; $('fade').classList.remove('on'); } if (this.stuck > 0 && this.stuck % 10 === 0) G.save.write(); }
+  private toFlag() { const f = G.level.flags[G.save.d.flag]; const s = f ? { x: f.sx, y: f.y, z: f.sz, a: f.a } : G.level.spawn; G.player.place(s.x, s.y, s.z, s.a); }
+  checkpoint(f: Flag) { for (const g of G.level.flags) g.active = false; f.active = true; const d = G.save.d; if (f.index !== d.flag || !d.started) this.stuck = 0; d.flag = f.index; d.started = true; f.raise(); G.save.write(); G.regia.checkpoint(); }
+
+  // ───────────── reparti ─────────────
+  /** Smonta la scena corrente: copioni, oggetti, effetti, dissolvenze rimaste a metà. */
+  private strike() { if (G.level) for (const f of G.level.leave) f(); this.scripts = []; this.focus = null; this.foundOff(); G.level?.dispose(); this.renderer.renderLists.dispose(); G.fx.clear(); G.hud.hint(null); this.fading = false; $('fade').classList.remove('on'); }
+  load(id: number, flag = 0, card = true) {
+    const def = floorDef(id); this.strike();
+    const d = G.save.d; d.floor = id; d.flag = flag; if (def.sel) d.best = Math.max(d.best, id); this.stuck = 0; this.deathsHere = 0; G.player.fire = false; G.player.speedMul = 1; G.player.corpse.root.visible = false; G.hud.boss(-1, 0); $('credits').hidden = true; $('skull').hidden = $('btns').hidden = false; this.ending = false;
+    const L = def.build(); this.scene.add(L.root); this.theme(L.theme); L.flags.forEach((f, i) => { f.index = i; f.active = i === flag; }); L.resetTraps(); G.regia.newLife(); this.toFlag(); G.player.refreshLook(); G.cam.set(L.baseCam); G.cam.snap(G.player.pos); G.hud.refresh(); G.audio.setTheme(L.theme.music); if (card && def.sel) G.hud.card(def.where, def.title); this.last = 0; this.renderer.compile(this.scene, G.cam.cam); G.save.write(); L.update(DT); if (flag === 0) L.start?.(); G.gnuffo.enter(); G.wits.enter();
+  }
+  /** Cambio reparto con la saracinesca. */
+  goto(id: number, kind: '' | 'plain' | 'sky' = '', o: { flag?: number; card?: boolean; after?: () => void } = {}) {
+    if (this.busy) return; this.busy = true; G.input.release(); if (G.player.state === 'alive') G.player.state = 'lock'; G.hud.shutter(true, kind); if (kind !== 'sky') G.audio.sfx('gate');
+    setTimeout(() => { if (this.state === 'title') this.state = 'play'; this.hideTitle(); this.load(id, o.flag ?? 0, o.card ?? true); o.after?.(); G.hud.show(true); setTimeout(() => { G.hud.shutter(false, kind); this.busy = false; }, kind === 'sky' ? 60 : 180); }, 460);
+  }
+  get transitioning() { return this.busy; }
+  /** Schermata "Oggetto trovato!": luci, fanfara, braccia alzate. */
+  found(title: string, sub: string, g: THREE.BufferGeometry | null, cb?: () => void) {
+    const p = G.player; p.state = 'lock'; p.vel.set(0, 0, 0); p.setDisguise(false, true); p.pose = 'celebrate'; p.face = 0; G.haptics.play('hat'); G.audio.duck(2.2, 0.12); G.audio.sfx('fanfare'); G.hud.found(title, sub); G.cam.set({ dist: 7.2, pitch: 34, oy: 1.0, k: 5 }); G.fx.burstStars(p.pos.x, p.pos.y + 1.8, p.pos.z, 12);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.1, 9, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false })); beam.position.set(p.pos.x, p.pos.y + 4.4, p.pos.z); this.scene.add(beam); if (g) { this.foundM = mesh(g, false); this.foundM.position.set(p.pos.x, p.pos.y + 2.05, p.pos.z); this.scene.add(this.foundM); } const cam = G.level.baseCam; const hold = { dist: 7.2, pitch: 34, oy: 1.0, k: 5 }; G.level.zones.push({ r: [-9999, -9999, 9999, 9999], y0: -99, y1: 999, kind: 'cam', cam: hold });
+    this.run(function* (this: void) { let t = 0; while (t < 2.5) { t += DT; if (G.game.foundM) { G.game.foundM.rotation.y += 0.05; } beam.rotation.y += 0.02; if (Math.random() < 0.12) G.fx.spark(p.pos.x, p.pos.y + 1.9, p.pos.z, 2); yield 0; if (t > 1.1 && (G.input.take('act') || G.input.take('jump') || G.input.take('use') || Math.hypot(G.input.x, G.input.z) > 0.5)) break; } G.level.zones = G.level.zones.filter((z) => z.cam !== hold); G.cam.set(cam); beam.removeFromParent(); beam.geometry.dispose(); (beam.material as THREE.Material).dispose(); G.game.foundOff(); G.hud.hideFound(); p.pose = 'run'; p.state = 'alive'; p.safe = 0.7; G.hud.refresh(); cb?.(); }, true);
+  }
+  private foundOff() { this.foundM?.removeFromParent(); this.foundM = null; G.hud?.hideFound(); }
+
+  // ───────────── titolo ─────────────
+  toTitle(before?: () => void) { if (this.busy) return; this.busy = true; G.hud.shutter(true); G.save.write(); setTimeout(() => { before?.(); this.title(); G.hud.shutter(false); this.busy = false; }, 480); }
+  /** Il protagonista steso sul tappeto, inquadrato come nella schermata iniziale. */
+  private bed() { const p = G.player, w = innerWidth > innerHeight; p.state = 'lock'; p.pose = 'sleep'; p.face = -0.5; p.pos.set(0.2, 0, 0.5); p.prev.copy(p.pos); G.level.baseCam = { dist: 8.4, pitch: 27, yaw: -0.32, ox: w ? -2.5 : 0, oy: w ? 0.9 : 1.9, fov: 36 }; G.cam.set(G.level.baseCam); G.cam.snap(p.pos); }
+  /** Prologo e poi risveglio. `again`: rivisto dal menu, alla fine si torna al titolo senza toccare la partita. */
+  intro(again = false) {
+    if (this.busy) return; if (!again && (this.silent || this.noIntro || G.dev.on)) { this.wake(); return; } this.busy = true; this.hideTitle(); $('fade').classList.add('on');
+    setTimeout(() => { playIntro(() => this.strike(), (L) => { this.scene.add(L.root); this.renderer.compile(this.scene, G.cam.cam); this.last = 0; }, () => { this.busy = false; if (again) this.title(); else { this.load(1, 0, false); this.bed(); this.wake(); } }); }, 160);
+  }
+  title() {
+    const s = G.save.d, keep = { floor: s.floor, flag: s.flag }; this.state = 'title'; this.load(1, 0, false); s.floor = keep.floor; s.flag = keep.flag; G.save.write(); G.hud.show(false); this.bed();
+    $('ui').querySelector('.title')?.remove(); const t = el('div', 'title', `<div class="logo">CLOSED!</div><h2>${T(G.dev.on ? 'Modalità sviluppatore' : 'Fuga dall’Iperarredo')}</h2><div class="menu"></div><small>${G.dev.on ? T('Modalità sviluppatore attiva: non si muore e i progressi veri restano al sicuro.') : s.started ? (G.wits.greeting() || T('Resi finora: {n}. Valore residuo: {p}. Cappelli: {h}/8.', { n: s.deaths, p: G.regia.price(s.deaths), h: s.hats.length })) : T('Ti sei addormentato su un divano in esposizione. Il negozio ha chiuso. I mobili ti odiano da stamattina.')}</small><div class="brand">An ORENSO ® Production<span>v${VERSION} ${RELEASED}${s.flags['u.agg'] ? '<br>' + T('(aggiornata controvoglia)') : ''}</span></div>`), m = t.querySelector('.menu')!;
+    const b = (l: string, f: () => void, c = '') => { const e = tap(el('button', c, T(l)), f); m.append(e); }; const go = (f: () => void) => { t.remove(); f(); };
+    if (s.started) { b('Continua', () => go(() => this.goto(s.floor, '', { flag: s.flag }))); if (!G.dev.on) b('Nuova partita', () => { t.querySelector('h2')!.textContent = T('Sicuro? Perdi progressi e cappelli.'); m.innerHTML = ''; b('Ricomincia', () => go(() => { G.save.reset(); G.regia.forget(); this.intro(); })); b('Annulla', () => { this.title(); }, 'alt'); }, 'alt'); } else b('Gioca', () => go(() => this.intro()));
+    b('Menu', () => G.hud.menu(s.best > 1 ? 'reparti' : 'opzioni'), 'alt'); if (PC) b('Esci', () => { G.save.write(); PC!.quit(); }, 'alt'); const lg = el('div', 'langs'); lg.setAttribute('role', 'group'); lg.setAttribute('aria-label', T('Lingua')); for (const [id, n] of LANGS) { const e = tap(el('button', id === s.lang ? 'on' : '', n), () => { G.audio.sfx('skip'); this.setLang(id); }); e.setAttribute('aria-pressed', String(id === s.lang)); lg.append(e); } t.append(lg); $('ui').append(t);
+  }
+  /** Schermata finale: tessera fedeltà, valore residuo, aguzzino preferito, album dei ricordi. */
+  endScreen(sold: number) {
+    const s = G.save.d, t = Math.round(s.time), k = Object.entries(s.killers).sort((a, c) => c[1] - a[1])[0], v = el('div', 'veil'), mm = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; $('credits').hidden = true; G.hud.show(false); G.regia.saveAlbum();
+    v.innerHTML = `<div class="end scroll"><h1>OPEN!</h1><p>${T('Il cartello si è girato e lei è fuori. Reso accettato entro 30 giorni, con lo scontrino.')} <b class="tier"></b>.</p><div class="stats"><div><b>${mm}</b>${T('Tempo totale')}</div><div><b>${s.deaths}</b>${T('Resi')}</div><div><b>${s.hats.length}/8</b>${T('Cappelli')}</div><div><b>${sold}</b>${T('Mobili venduti')}</div></div><div class="strip"></div><p>${T('Aguzzino preferito:')} <b class="foe"></b>. ${T('Valore finale:')} <b>${G.regia.price(s.deaths)}</b>${s.carried ? `. ${T('Portato in braccio:')} <b>${s.carried === 1 ? T('1 volta') : T('{n} volte', { n: s.carried })}</b>` : ''}.${G.save.has('g.free') ? ' ' + T('GNUFFO vive sul suo divano. Ha preso il posto buono.') : G.save.has('g.sold') ? ' ' + T('GNUFFO è stato venduto a un euro. Ha lasciato una recensione: una stella.') : ''}</p><div class="menu"></div></div>`; v.querySelector('.tier')!.textContent = tier(s.deaths).name; v.querySelector('.foe')!.textContent = k ? T(k[1] === 1 ? '{k} (1 volta)' : '{k} ({n} volte)', { k: T(k[0]), n: k[1] }) : T('nessuno, sospetto'); const st = v.querySelector('.strip')!; for (const p of G.regia.photos.slice(-7)) { const im = el('img') as HTMLImageElement; im.alt = p.cause; im.src = p.u; st.append(im); }
+    const m = v.querySelector('.menu')!; const close = () => { v.remove(); this.popUI(); G.player.state = 'lock'; }; this.pushUI(() => {}); m.append(tap(el('button', '', T('Rigioca da capo')), () => { close(); const hats = s.hats, hat = s.hat; G.save.reset(); G.regia.forget(); G.save.d.hats = hats; G.save.d.hat = hat; G.save.d.finished = true; G.save.write(); this.goto(1); }), tap(el('button', 'alt', T('Selezione reparti')), () => { close(); this.toTitle(); setTimeout(() => G.hud.menu('reparti'), 1100); }), tap(el('button', 'alt', T('Titolo')), () => { close(); this.toTitle(); })); $('ui').append(v);
+  }
+  hideTitle() { $('ui').querySelector('.title')?.remove(); }
+  /** Il risveglio: si parte direttamente dall'inquadratura del titolo, senza caricamenti. */
+  private wake() {
+    this.state = 'play'; G.save.d.floor = 1; G.save.d.flag = 0; G.save.d.started = true; G.save.write(); G.level.baseCam = null; G.hud.show(true); G.hud.refresh(); G.player.refreshLook(); const p = G.player; G.audio.sfx('dark'); G.hud.flash('#000', 700); G.level.resetTraps();
+    this.run(function* () { p.pose = 'sleep'; yield 0.7; G.audio.sfx('neon'); G.hud.flash('#fff', 250); yield 0.5; p.pose = 'celebrate'; p.face = 0; p.hero.squash = 1.3; G.audio.sfx('poof2'); G.hud.card('Piano 5 · Reparto 1', 'Showroom Soggiorno'); yield 0.7; p.pose = 'run'; p.state = 'alive'; G.hud.say('…pronto? C’è nessuno?', 2.6); }, true);
+  }
+}
+export const floors = FLOORS; export { clamp, Level };

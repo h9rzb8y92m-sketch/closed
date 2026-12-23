@@ -1,4 +1,5 @@
 // Input mobile-first: joystick flottante a sinistra, pulsanti contestuali a destra, tastiera per i test su desktop.
+import { view } from './Screen';
 import { clamp } from './util';
 
 export type Btn = 'jump' | 'act' | 'use' | 'power';
@@ -24,7 +25,7 @@ export class InputManager {
     layer.addEventListener('pointerdown', (e) => {
       this.onAny?.();
       if (e.pointerType === 'touch') this.touch = true;
-      if (this.stickId !== -1 || (e.pointerType === 'touch' && e.clientX > innerWidth * 0.55)) return;
+      if (this.stickId !== -1 || (e.pointerType === 'touch' && e.clientX > view.w * 0.55)) return;
       this.stickId = e.pointerId; this.ox = e.clientX; this.oy = e.clientY; this.sx = this.sy = 0;
       try { layer.setPointerCapture(e.pointerId); } catch { /* il puntatore può essere già rilasciato */ }
       this.drawStick(true);
@@ -56,7 +57,7 @@ export class InputManager {
     for (const ev of ['gesturestart', 'gesturechange', 'contextmenu', 'dblclick', 'selectstart']) document.addEventListener(ev, (e) => e.preventDefault());
     document.addEventListener('touchmove', (e) => { if (!(e.target as HTMLElement).closest?.('.scroll')) e.preventDefault(); }, { passive: false });
   }
-  private radius() { return clamp(Math.min(innerWidth, innerHeight) * 0.14, 42, 64); }
+  private radius() { return clamp(Math.min(view.w, view.h) * 0.14, 42, 64); }
   private drawStick(on: boolean) {
     const R = this.radius(); this.stick.style.opacity = on ? '1' : '0';
     if (on) { this.stick.style.width = this.stick.style.height = R * 2 + 'px'; this.stick.style.transform = `translate(${this.ox - R}px,${this.oy - R}px)`; }

@@ -3,7 +3,9 @@
 //  3. si misura quanto costa davvero un fotogramma su QUESTO dispositivo e si scelgono risoluzione, ombre e frequenza.
 import * as THREE from 'three';
 import { G } from './ctx';
+import { view } from './Screen';
 import { turbo } from './Turbo';
+import { MAT_KRAFT } from '../graphics/Shape';
 import { clamp } from './util';
 
 export interface Tune { /** pixel per punto */ pr: number; /** fotogrammi al secondo da tenere */ hz: number; /** ombre ogni tanti fotogrammi */ sh: number }
@@ -29,7 +31,7 @@ export class Prep {
   private async upload(on: (k: number) => void) {
     const g = G.game, r = g.renderer, sc = g.scene, seen = new Set<string>(), ghosts: THREE.Mesh[] = [], kids = sc.children.filter((o) => !(o as THREE.Light).isLight && o !== g.sunTarget);
     sc.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || (m as THREE.InstancedMesh).isInstancedMesh || !m.geometry.attributes.position) return; const mt = m.material as THREE.Material, k = m.geometry.uuid + (Array.isArray(mt) ? '' : mt.uuid) + m.castShadow; if (seen.has(k)) return; seen.add(k); const c = new THREE.Mesh(m.geometry, m.material); c.castShadow = m.castShadow; c.receiveShadow = m.receiveShadow; c.frustumCulled = false; c.matrixAutoUpdate = false; ghosts.push(c); });
-    const vis = kids.map((o) => o.visible), box = new THREE.Group(); sc.add(box); const N = 20;
+    ghosts.push(new THREE.Mesh(G.player.hero.head.geometry, MAT_KRAFT)); ghosts[ghosts.length - 1].frustumCulled = false; const vis = kids.map((o) => o.visible), box = new THREE.Group(); sc.add(box); const N = 20;
     for (let i = 0; i < ghosts.length; i += N) { kids.forEach((o) => { o.visible = false; }); const part = ghosts.slice(i, i + N); box.add(...part); r.setViewport(0, 0, 8, 8); r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true; r.render(sc, G.cam.cam); box.remove(...part); kids.forEach((o, j) => { o.visible = vis[j]; }); on(Math.min(1, (i + N) / ghosts.length)); await pause(); }
     box.removeFromParent(); g.refit();
   }
@@ -40,7 +42,7 @@ export class Prep {
     // passo della pagina, a riposo
     const gaps: number[] = []; let last = 0; for (let i = 0; i < 16; i++) { await new Promise<void>((q) => { const s = setTimeout(q, 200); requestAnimationFrame((t) => { clearTimeout(s); if (last) gaps.push(t - last); last = t; q(); }); }); } const gap = gaps.sort((a, c) => a - c)[gaps.length >> 1] || 16.7, page = clamp(1000 / gap, 30, 360), hz = [60, 75, 90, 120, 144, 165, 240].reduce((a, c) => (Math.abs(c - page) < Math.abs(a - page) ? c : a)), scr = turbo.on ? hz * 2 : hz;
     const cost = (n: number, sh: boolean) => { const t0 = performance.now(); for (let i = 0; i < n; i++) { r.shadowMap.needsUpdate = sh; r.render(g.scene, cam.cam); } gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return (performance.now() - t0) / n; };
-    const size = (pr: number) => { r.setPixelRatio(pr); r.setSize(innerWidth, innerHeight, false); };
+    const size = (pr: number) => { r.setPixelRatio(pr); r.setSize(view.w, view.h, false); };
     const at = (x: number, y: number, z: number) => { cam.snap(new THREE.Vector3(x, y, z)); for (let i = 0; i < 3; i++) cam.update(0.2, new THREE.Vector3(x, y, z), 0, 0, null); for (const t of L.traps) t.root.visible = !t.hidden && Math.max(Math.abs(t.x - x), Math.abs(t.z - z)) < t.range; };
     const home = P.pos.clone(), F = L.flags, V = F.length ? [...new Set([0, F.length >> 1, F.length - 1])].map((i) => [F[i].sx, F[i].y, F[i].sz]) : [[home.x, home.y, home.z]]; size(max);
     let worst = V[0], top = 0; for (let i = 0; i < V.length; i++) { const v = V[i]; at(v[0], v[1], v[2]); cost(1, true); let c = cost(1, true); if (c > 140) { this.set({ pr: 1, hz: 60, sh: 3 }, `lento: ${c.toFixed(0)} ms`); worst = []; break; } c = cost(clamp(Math.ceil(26 / c), 2, 8), true); if (c > top) { top = c; worst = v; } on((i + 1) / (V.length + 3)); await pause(); }

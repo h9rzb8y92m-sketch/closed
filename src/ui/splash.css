@@ -1,5 +1,5 @@
 /* Marchio ORENSO: la stessa sequenza di SPETTRO e OPTO (anello che si disegna, spicchio che scatta, scritta) */
-#orenso{position:fixed;inset:0;z-index:60;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden;transition:opacity 1.1s ease}
+#orenso{position:absolute;inset:0;z-index:60;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden;transition:opacity 1.1s ease}
 #orenso .st-box,#orenso .st-glow{opacity:0;transition:opacity 1.1s ease}#orenso.in .st-box,#orenso.in .st-glow{opacity:1}#orenso.out{opacity:0;pointer-events:none}#orenso.fast{transition-duration:.5s}
 .st-glow{position:absolute;left:50%;top:44%;width:min(120vmin,1100px);height:min(120vmin,1100px);transform:translate(-50%,-50%);background:radial-gradient(circle,rgba(229,83,58,.11) 0%,rgba(229,83,58,.045) 32%,rgba(0,0,0,0) 62%);pointer-events:none}
 .st-box{--wh:clamp(16px,4.2vmin,46px);position:relative;display:flex;flex-direction:column;align-items:center;transform-origin:50% 42%}

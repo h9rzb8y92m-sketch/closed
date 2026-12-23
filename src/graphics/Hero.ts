@@ -1,6 +1,7 @@
 // Il protagonista: proporzioni chibi, occhialoni rettangolari, e uno slot cappello sempre visibile.
 import * as THREE from 'three';
-import { Shape, mesh } from './Shape';
+import type { Pin } from '../entities/Ragdoll';
+import { Shape, mesh, MAT_KRAFT } from './Shape';
 import { C, starPts } from './MeshFactory';
 import { damp, lerp, TAU } from '../core/util';
 
@@ -34,6 +35,8 @@ export const HATS: HatDef[] = [
   { id: 'paralume', name: 'Paralume con Lampadina Accesa', floor: 8, desc: 'Finalmente un’idea brillante.', build: (s) => {
     s.cyl(0.3, 0.52, 0.5, 0xffe2a8, 0, -0.14, 0, { seg: 18, open: true, g: 0.5 }).cyl(0.305, 0.31, 0.04, C.gold, 0, 0.33, 0, { seg: 18 }).cyl(0.52, 0.53, 0.04, C.gold, 0, -0.14, 0, { seg: 18, open: true }); for (let i = 0; i < 10; i++) { const a = (i * TAU) / 10; s.ball(0.035, C.red, Math.cos(a) * 0.52, -0.18, Math.sin(a) * 0.52, { seg: 6 }); } s.cyl(0.07, 0.07, 0.1, C.metal, 0, 0.33, 0, { seg: 10 }).ball(0.15, 0xfff7c4, 0, 0.55, 0, { g: 1, seg: 12 });
   } },
+  // premio della tessera completa: fuori catalogo, non si trova in nessuno scatolone
+  { id: 'corona', name: 'Corona del Cliente Curioso', floor: 99, desc: 'Ha guardato dappertutto. Non le è stato perdonato.', build: (s) => { s.cyl(0.36, 0.33, 0.2, C.gold, 0, -0.12, 0, { seg: 20, g: 0.3, t: 'metal' }); for (let i = 0; i < 8; i++) { const a = (i * TAU) / 8; s.cone(0.1, 0.24, C.gold, Math.sin(a) * 0.31, 0.06, Math.cos(a) * 0.31, { seg: 8, g: 0.35, t: 'metal' }).ball(0.05, [C.red, C.teal, C.purple, C.green][i % 4], Math.sin(a) * 0.31, 0.31, Math.cos(a) * 0.31, { seg: 8, g: 0.5 }); } } },
 ];
 const hatGeo = new Map<string, THREE.BufferGeometry>();
 export function hatGeometry(id: string) {
@@ -69,7 +72,7 @@ function heroParts() {
   });
 }
 
-export type Pose = 'run' | 'air' | 'celebrate' | 'attack' | 'tumble' | 'sleep' | 'climb' | 'read' | 'flop';
+export type Pose = 'run' | 'air' | 'celebrate' | 'attack' | 'tumble' | 'sleep' | 'climb' | 'ride' | 'read' | 'flop';
 
 export class Hero {
   /** testa grossa (vedi ui/Eggs.ts) */ static big = false;
@@ -90,6 +93,17 @@ export class Hero {
     this.tufts = mesh(p.tufts); this.fringe = mesh(p.fringe); this.fringe.visible = false; this.head.add(this.tufts, this.fringe);
     this.root.add(this.body, this.stool);
   }
+  /** Diventa la propria copia di cartone, con un cartello sopra la testa. */
+  cardboard(sign: THREE.Object3D) { this.root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.material = MAT_KRAFT; }); this.root.add(sign); return this; }
+  /** testa, busto, braccia, gambe: nell'ordine che usa Ragdoll */ get parts() { return [this.head, this.torso, this.armL, this.armR, this.legL, this.legR]; }
+  /** Il corpo smette di essere animato: i pezzi li muove qualcun altro. */
+  limp() { const b = this.body; b.position.set(0, 0, 0); b.rotation.set(0, 0, 0); b.scale.set(1, 1, 1); this.torso.scale.set(1, 1, 1); this.head.scale.setScalar(Hero.big ? 1.7 : 1); }
+  /** Rimette i pezzi al loro posto. */
+  private brace() { this.torso.position.set(0, 0.34, 0); this.torso.rotation.set(0, 0, 0); this.head.position.set(0, 1.03, 0); this.armL.position.set(-0.26, 0.66, 0); this.armR.position.set(0.26, 0.66, 0); this.legL.position.set(-0.11, 0.35, 0); this.legR.position.set(0.11, 0.35, 0); }
+  /** Ferma la posa attuale, vista da un corpo girato di `face`: da qui ci si rialza. */
+  freeze(face: number): Pin[] { const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -face); return this.parts.map((m) => ({ p: m.position.clone().applyQuaternion(q), q: q.clone().multiply(m.quaternion) })); }
+  /** Dopo `animate`: k = 0 è la posa a terra, 1 quella in piedi. */
+  rise(from: Pin[], k: number) { const b = this.body; b.position.multiplyScalar(k); b.quaternion.slerp(new THREE.Quaternion(), 1 - k); this.parts.forEach((m, i) => { m.position.lerp(from[i].p, 1 - k); m.quaternion.slerp(from[i].q, 1 - k); }); }
   setHat(id: string) {
     if (this.hatId === id) return;
     this.hatId = id;
@@ -105,14 +119,14 @@ export class Hero {
   }
   /** Animazione procedurale: `speed` 0..1, `k` avanzamento della posa (attacco, caduta…). */
   animate(dt: number, pose: Pose, speed: number, k = 0) {
-    this.t += dt;
+    this.t += dt; this.brace();
     this.moveK = damp(this.moveK, speed, 16, dt);
     this.phase += dt * (6 + 11 * speed) * (speed > 0.05 ? 1 : 0);
     const m = this.moveK, sw = Math.sin(this.phase), bob = Math.abs(Math.cos(this.phase));
     const br = Math.sin(this.t * 2.4) * 0.012 * (1 - m);
     const b = this.body;
     b.position.y = bob * 0.09 * m; b.rotation.set(0.16 * m, 0, sw * 0.075 * m);
-    b.scale.set(1 / Math.sqrt(this.squash), this.squash, 1 / Math.sqrt(this.squash));
+    const fat = Math.min(1.75, 1 / Math.sqrt(this.squash)); b.scale.set(fat, this.squash, fat);
     this.torso.scale.set(1, 1 + br, 1 + br * 1.5); this.torso.rotation.y = sw * 0.14 * m;
     this.head.position.y = 1.03 + br + Math.sin(this.phase * 2) * 0.012 * m; this.head.rotation.set(-0.08 * m, Math.sin(this.t * 0.7) * 0.12 * (1 - m), -sw * 0.05 * m);
     this.head.scale.setScalar(Hero.big ? 1.7 : 1); if (Hero.big) this.head.position.y += 0.2;
@@ -125,6 +139,7 @@ export class Hero {
       case 'attack': { const a = k < 0.35 ? lerp(-0.4, -2.9, k / 0.35) : lerp(-2.9, 0.5, (k - 0.35) / 0.65); this.armR.rotation.set(a, 0, 0.1); this.torso.rotation.y = lerp(-0.5, 0.6, k); b.rotation.x = k > 0.35 ? 0.25 : -0.12; break; }
       case 'tumble': this.armL.rotation.set(Math.sin(this.t * 26) * 1.4, 0, -1.7); this.armR.rotation.set(Math.cos(this.t * 24) * 1.4, 0, 1.7); this.legL.rotation.x = Math.sin(this.t * 22) * 1.1; this.legR.rotation.x = -Math.sin(this.t * 22) * 1.1; break;
       case 'sleep': b.rotation.set(-Math.PI / 2, 0, 0); b.position.set(0, 0.24, 0.55); this.armL.rotation.set(0, 0, -0.5); this.armR.rotation.set(0, 0, 1.2); this.legL.rotation.x = 0; this.legR.rotation.x = 0.1; this.torso.scale.z = 1 + Math.sin(this.t * 1.8) * 0.07; this.head.rotation.set(0, 0.25, 0); break;
+      case 'ride': this.armL.rotation.set(-1.25, 0, 0.12); this.armR.rotation.set(-1.25, 0, -0.12); this.legL.rotation.x = this.legR.rotation.x = -0.25; b.rotation.x = 0.1 + Math.sin(this.t * 31) * 0.012; break;
       case 'climb': { const c = Math.sin(this.phase * 0.8); this.armL.rotation.set(-2.5 - c * 0.5, 0, -0.15); this.armR.rotation.set(-2.5 + c * 0.5, 0, 0.15); this.legL.rotation.x = -0.6 - c * 0.5; this.legR.rotation.x = -0.6 + c * 0.5; b.rotation.set(-0.12, 0, c * 0.06); break; }
       case 'flop': b.rotation.set(Math.PI / 2 - 0.05, 0, 0); b.position.set(0, 0.2, -0.45); this.armL.rotation.set(-2.7, 0, -0.5); this.armR.rotation.set(-2.7, 0, 0.5); this.legL.rotation.x = Math.sin(this.t * 14) * 0.15; this.legR.rotation.x = 0.1; this.head.rotation.x = -0.35; break;
       case 'read': this.head.rotation.x = 0.12; this.armR.rotation.set(-1.9, 0, -0.35); break;

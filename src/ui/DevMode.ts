@@ -1,5 +1,6 @@
 // Modalità sviluppatore: le trappole attaccano come sempre, ma i colpi si contano invece di uccidere.
 // Lavora su una copia dei progressi: il salvataggio vero resta congelato e torna intatto all'uscita.
+import { view } from '../core/Screen';
 import * as THREE from 'three';
 import { G } from '../core/ctx';
 import { clamp } from '../core/util';
@@ -61,7 +62,7 @@ export class DevMode {
     const m = G.cam.map; if (m) { const k = m.d * 0.9 * dt; m.x += G.input.x * k; m.z += G.input.z * k; this.placeMarks(); }
     this.drawNames(!!m);
   }
-  private project(x: number, y: number, z: number) { const v = this.v.set(x, y, z).project(G.cam.cam); return v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05 ? null : [((v.x + 1) / 2) * innerWidth, ((1 - v.y) / 2) * innerHeight]; }
+  private project(x: number, y: number, z: number) { const v = this.v.set(x, y, z).project(G.cam.cam); return v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05 ? null : [((v.x + 1) / 2) * view.w, ((1 - v.y) / 2) * view.h]; }
   private drawNames(all: boolean) {
     let n = 0;
     if (this.names) {
@@ -86,7 +87,7 @@ export class DevMode {
     o.addEventListener('pointerdown', (e) => { if (!P.size) { moved = 0; multi = false; } P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size > 1) multi = true; try { o.setPointerCapture(e.pointerId); } catch { /* puntatore già rilasciato */ } });
     o.addEventListener('pointermove', (e) => {
       const q = P.get(e.pointerId); if (!q) return; const dx = e.clientX - q[0], dy = e.clientY - q[1], g0 = P.size === 2 ? gap() : 0; q[0] = e.clientX; q[1] = e.clientY; moved += Math.hypot(dx, dy);
-      if (P.size === 2) { const g = gap(); if (g > 8 && g0 > 8) zoom(g0 / g); } const u = (2 * M.d * Math.tan((G.cam.cam.fov * Math.PI) / 360)) / innerHeight / P.size; M.x -= dx * u; M.z -= (dy * u) / 0.88;
+      if (P.size === 2) { const g = gap(); if (g > 8 && g0 > 8) zoom(g0 / g); } const u = (2 * M.d * Math.tan((G.cam.cam.fov * Math.PI) / 360)) / view.h / P.size; M.x -= dx * u; M.z -= (dy * u) / 0.88;
     });
     const up = (e: PointerEvent) => { if (!P.delete(e.pointerId) || P.size || e.type !== 'pointerup' || multi || moved > 9) return; const q = this.pick(e.clientX, e.clientY); if (!q) { G.audio.sfx('locked'); return; } close(); this.jumpTo(q); };
     o.addEventListener('pointerup', up); o.addEventListener('pointercancel', up); o.addEventListener('wheel', (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
@@ -94,7 +95,7 @@ export class DevMode {
   }
   /** Segue il raggio del tocco finché incontra un pavimento. */
   private pick(cx: number, cy: number): THREE.Vector3 | null {
-    const r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2((cx / innerWidth) * 2 - 1, 1 - (cy / innerHeight) * 2), G.cam.cam); const o = r.ray.origin, d = r.ray.direction, q = new THREE.Vector3(); if (d.y > -0.05) return null;
+    const r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2((cx / view.w) * 2 - 1, 1 - (cy / view.h) * 2), G.cam.cam); const o = r.ray.origin, d = r.ray.direction, q = new THREE.Vector3(); if (d.y > -0.05) return null;
     for (let t = 0, y = 0; t < 320; t += 0.12) { q.copy(o).addScaledVector(d, t); y = -Infinity; G.level.near(q.x, q.z, 0.05, (s) => { if (s.tag && s.tag !== 'ball' && q.x > s.x0 && q.x < s.x1 && q.z > s.z0 && q.z < s.z1 && q.y <= s.y1 && q.y > s.y1 - 0.4 && s.y1 > y) y = s.y1; }); if (y > -Infinity) return q.setY(y); if (q.y < G.level.killY) return null; }
     return null;
   }

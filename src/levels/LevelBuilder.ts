@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Shape, MAT, MAT_CUT, mesh, type Opt } from '../graphics/Shape';
 import { F, C, clearMeshCache } from '../graphics/MeshFactory';
 import { G } from '../core/ctx';
+import { insane } from '../core/Insane';
 import { Dir, DV, Rect, dirAng, inRect, rng } from '../core/util';
 import type { TexName } from '../graphics/Tex';
 import { backdrop, BackKind } from './Backdrop';
@@ -34,6 +35,8 @@ export class Level {
   /** dove compare Gnuffo in questo reparto */ gn: { meet?: P3; die?: Rect; tomb?: P3; desk?: P3; stand?: P3; ghost?: P3[][] } = {};
   /** quota del negozio che si vede attorno alle stanze (-Infinity dove c'è il vuoto) */ ground: (x: number, z: number) => number = () => -Infinity;
   /** da avvisare quando si torna da una pausa: secondi passati */ paused: ((s: number) => void)[] = [];
+  /** autopilota per il collaudo e per il trailer: dove andare, e quali tasti */ pilot: ((t: number) => { x: number; z: number; jump?: boolean; use?: boolean; act?: boolean; slow?: number; raw?: boolean } | null) | null = null;
+  /** ingressi nascosti, per il collaudo */ holes: { x: number; y: number; z: number; ix: number; iz: number }[] = [];
   time = 0; private disposables: { dispose(): void }[] = [];
   constructor(public id: number, public title: string, public sub: string, public theme: Theme) {}
 
@@ -77,8 +80,8 @@ export class Level {
   zoneAt(kind: Zone['kind'], x: number, z: number, y: number) { let r: Zone | null = null; for (const q of this.zones) if (q.kind === kind && y >= q.y0 && y <= q.y1 && inRect(x, z, q.r)) r = q; return r; }
 
   update(dt: number) {
-    this.time += dt; const p = G.player.pos; if (this.dirty.length) { const q = this.dirty; this.dirty = []; for (const f of q) f(); }
-    for (const t of this.traps) { const d = Math.max(Math.abs(t.x - p.x), Math.abs(t.z - p.z)); const near = d < t.range || t.always; if (near !== t.awake) { t.awake = near; t.root.visible = near && !t.hidden; } if (near) t.tick(dt); }
+    this.time += dt; const p = G.player.pos, fast = insane() ? 1.2 : 1; if (this.dirty.length) { const q = this.dirty; this.dirty = []; for (const f of q) f(); }
+    for (const t of this.traps) { const d = Math.max(Math.abs(t.x - p.x), Math.abs(t.z - p.z)); const near = d < t.range || t.always; if (near !== t.awake) { t.awake = near; t.root.visible = near && !t.hidden; } if (near) t.tick(t.ground ? dt : dt * fast); }
     for (const i of this.items) i.tick(dt);
     for (const f of this.tickers) f(dt);
     if (G.player.state === 'alive') for (const t of this.triggers) if (!t.done && p.y >= t.y0 && p.y <= t.y1 && inRect(p.x, p.z, t.r)) { t.done = true; t.fn(); if (!t.once) t.done = false; }
@@ -88,7 +91,7 @@ export class Level {
   /** Dopo ogni morte tutto torna com'era: il gioco si impara a memoria. */
   /** gruppi in cui a ogni vita solo alcuni sono cattivi */ casts: { t: Trap[]; lo: number; hi: number }[] = []; /** cambi di scena a ogni vita */ mut: (() => void)[] = []; /** frequenza delle molestie (0 = tregua) */ nag = 1; /** ritmo tratto per tratto (indice = numeretto attivo): 0 = ambientazione, i mobili guardano e basta; 1 = guerra. Dove manca vale 1 */ pace: number[] = [];
   resetTraps() { G.regia.cast(); for (const t of this.traps) t.reset(); for (const t of this.triggers) if (t.reset) t.done = false; for (const f of this.resets) f(); }
-  add<T extends Trap>(t: T) { this.traps.push(t); this.root.add(t.root); t.root.traverse((o) => { const q = o as THREE.Mesh; if (q.isMesh && q.material === MAT) { const g = q.geometry; if (!g.boundingBox) g.computeBoundingBox(); if (g.boundingBox!.max.y - g.boundingBox!.min.y > 1.25) q.material = MAT_CUT; } }); t.reset(); return t; }
+  add<T extends Trap>(t: T) { this.traps.push(t); this.root.add(t.root); t.root.traverse((o) => { const q = o as THREE.Mesh; if (q.isMesh && q.material === MAT) { const g = q.geometry; if (!g.boundingBox) g.computeBoundingBox(); if (g.boundingBox!.max.y - g.boundingBox!.min.y > 1.5) q.material = MAT_CUT; } }); t.reset(); return t; }
   addItem<T extends Item>(i: T) { this.items.push(i); this.root.add(i.root); return i; }
   on(r: Rect, fn: () => void, o: { once?: boolean; reset?: boolean; y0?: number; y1?: number } = {}) { const t = { r, fn, once: o.once ?? true, reset: o.reset ?? true, done: false, y0: o.y0 ?? -99, y1: o.y1 ?? 99 }; this.triggers.push(t); return t; }
   dispose() {
@@ -231,7 +234,7 @@ export class Builder {
   // ───────────── arredi statici ─────────────
   prop(g: THREE.BufferGeometry, x: number, z: number, o: { r?: number; y?: number; s?: number; solid?: boolean | [number, number, number]; flat?: boolean; rx?: number; rz?: number } = {}) {
     const y = (o.y ?? 0) + this.oy, X = x * this.k + this.ox, Z = z * this.k + this.oz, k = o.s ?? 1, m = new THREE.Matrix4().compose(new THREE.Vector3(X, y, Z), new THREE.Quaternion().setFromEuler(new THREE.Euler(o.rx ?? 0, o.r ?? 0, o.rz ?? 0, 'YXZ')), new THREE.Vector3(k, k, k)), c = this.chunk(X, Z);
-    if (!g.boundingBox) g.computeBoundingBox(); (o.flat ? c.flat : g.boundingBox!.max.y * k > 1.15 && !o.rx ? c.tall : c.cast).merge(g, m);
+    if (!g.boundingBox) g.computeBoundingBox(); (o.flat ? c.flat : g.boundingBox!.max.y * k > 1.5 && !o.rx ? c.tall : c.cast).merge(g, m);
     if (o.solid !== false) {
       if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox!; let hw = Math.max(-b.min.x, b.max.x) * k, hd = Math.max(-b.min.z, b.max.z) * k, h = b.max.y * k;
       if (Array.isArray(o.solid)) [hw, hd, h] = o.solid; else { const cs = Math.abs(Math.cos(o.r ?? 0)), sn = Math.abs(Math.sin(o.r ?? 0)), a = hw * cs + hd * sn, e = hw * sn + hd * cs, diag = cs > 0.05 && sn > 0.05 ? 0.85 : 1; hw = a * diag * 0.94; hd = e * diag * 0.94; }

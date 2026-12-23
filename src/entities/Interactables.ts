@@ -1,6 +1,7 @@
 // Oggetti con cui si interagisce: eliminacode, cartelli, bauli, attrezzi da raccogliere, cancelli, totem del gradimento.
 import * as THREE from 'three';
 import { G } from '../core/ctx';
+import { insane } from '../core/Insane';
 import { F, C } from '../graphics/MeshFactory';
 import { mesh, Shape } from '../graphics/Shape';
 import { HATS } from '../graphics/Hero';
@@ -20,8 +21,9 @@ export abstract class Item {
 const add = (o: Item, g: THREE.BufferGeometry, x = 0, y = 0, z = 0) => { const m = mesh(g); m.position.set(x, y, z); o.root.add(m); return m; };
 
 /** Checkpoint: eliminacode. Stampa il numeretto e, sopra, espone l'ultima figuraccia. */
+/** resi nello stesso tratto dopo i quali, in INSANE, i distributori vuoti vengono riforniti */ export const MERCY = 12;
 export class Flag extends Item {
-  private slip: THREE.Mesh; private spin = 0; active = false; index = 0; private spots: { x: number; y: number; z: number }[] = []; private dash = 0; private solid!: Solid;
+  private slip: THREE.Mesh; private spin = 0; active = false; index = 0; private told = false; /** in INSANE un distributore su due è vuoto, finché la Direzione non si impietosisce */ get out() { return insane() && !this.active && G.game.stuck < MERCY && this.index % 2 === 1 && this.index < G.level.flags.length - 1; } private spots: { x: number; y: number; z: number }[] = []; private dash = 0; private solid!: Solid;
   /** Numeretto timido: scappa di posto in posto finché non si stufa. L'ultimo posto è quello scritto nella pianta. */
   flee(p: { x: number; y: number; z: number }[]) { this.spots = [...p, { x: this.x, y: this.y, z: this.z }]; this.move(this.spots[0]); return this; }
   private move(p: { x: number; z: number }) { const dx = this.sx - this.x, dz = this.sz - this.z; this.x = p.x; this.z = p.z; this.sx = p.x + dx; this.sz = p.z + dz; Object.assign(this.solid, { x0: p.x - 0.3, x1: p.x + 0.3, z0: p.z - 0.25, z1: p.z + 0.25 }); this.root.position.set(p.x, this.y, p.z); }
@@ -31,8 +33,8 @@ export class Flag extends Item {
   }
   tick(dt: number) {
     if (this.spots.length > 1 && !this.active) { const P = G.player.pos; if (this.dash > 0) { this.dash = Math.max(0, this.dash - dt * 2.6); const a = this.spots[0], b = this.spots[1], k = 1 - this.dash; this.root.position.set(a.x + (b.x - a.x) * k, this.y + Math.abs(Math.sin(k * Math.PI * 3)) * 0.5, a.z + (b.z - a.z) * k); this.root.rotation.z = Math.sin(k * 30) * 0.12; if (this.dash === 0) { this.spots.shift(); this.move(this.spots[0]); this.root.rotation.z = 0; G.hud.say(this.spots.length > 1 ? 'Il numeretto preferisce non essere preso.' : 'Va bene, va bene. Lo prenda.', 2.4); } } else if (Math.hypot(P.x - this.x, P.z - this.z) < 3.4 && G.player.state === 'alive') { this.dash = 1; G.audio.sfx('squeak'); G.audio.sfx('step'); } return; }
-    this.spin = Math.max(0, this.spin - dt); this.slip.visible = this.active; this.slip.position.y = 1.55 + smooth(1 - this.spin) * 0.95 + Math.sin(G.level.time * 3) * 0.04; this.slip.position.z = 0.25; this.slip.rotation.y = smooth(this.spin) * Math.PI * 4 + Math.sin(G.level.time * 1.6) * 0.4;
-    if (G.player.state === 'alive' && !this.active && Math.abs(G.player.pos.y - this.y) < 1.6 && Math.min(this.dist(), Math.hypot(G.player.pos.x - this.sx, G.player.pos.z - this.sz)) < 2.4) G.game.checkpoint(this);
+    if (this.out !== (this.root.rotation.z === 0.16)) this.root.rotation.z = this.out ? 0.16 : 0; this.spin = Math.max(0, this.spin - dt); this.slip.visible = this.active; this.slip.position.y = 1.55 + smooth(1 - this.spin) * 0.95 + Math.sin(G.level.time * 3) * 0.04; this.slip.position.z = 0.25; this.slip.rotation.y = smooth(this.spin) * Math.PI * 4 + Math.sin(G.level.time * 1.6) * 0.4;
+    if (G.player.state === 'alive' && !this.active && Math.abs(G.player.pos.y - this.y) < 1.6 && Math.min(this.dist(), Math.hypot(G.player.pos.x - this.sx, G.player.pos.z - this.sz)) < 2.4) { if (this.out) { if (!this.told) { this.told = true; G.audio.sfx('locked'); G.hud.say('Numeretti esauriti. Riprovi al prossimo distributore. Se ci arriva.', 3); } } else G.game.checkpoint(this); }
   }
   raise() { this.spin = 1; G.fx.confetti(this.x, this.y + 1.7, this.z); G.audio.sfx('checkpoint'); G.haptics.play('checkpoint'); }
 }

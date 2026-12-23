@@ -1,4 +1,5 @@
 // Motore audio: musica sintetizzata in tempo reale (Web Audio) + effetti misti sintesi/campioni.
+import { view } from './Screen';
 import { G } from './ctx';
 import { SAMPLES, decodeURI64 } from './samples';
 import { SONGS, Song, Inst } from './songs';
@@ -28,7 +29,7 @@ export class AudioEngine {
     const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start();
     for (const [k, u] of Object.entries(SAMPLES)) { try { c.decodeAudioData(decodeURI64(u), (b) => { this.buf[k] = b; }, () => { /* campione non leggibile: resta la versione sintetica */ }); } catch { /* idem */ } }
     this.apply(); window.setInterval(() => this.sched(), 40); if (this.pend) { const p = this.pend; this.pend = null; this.music(p); }
-    document.addEventListener('visibilitychange', () => { if (!this.ctx) return; if (document.hidden) void this.ctx.suspend(); else void this.ctx.resume(); });
+    document.addEventListener('visibilitychange', () => { if (!this.ctx) return; if (document.hidden || view.turned) void this.ctx.suspend(); else void this.ctx.resume(); });
   }
   /** I filtri si ricalcolano una volta per blocco e non a ogni campione: stesso suono, metà fatica per il telefono. */
   private calm(b: BiquadFilterNode) { try { b.frequency.automationRate = b.Q.automationRate = b.gain.automationRate = b.detune.automationRate = 'k-rate'; } catch { /* browser più vecchi */ } return b; }

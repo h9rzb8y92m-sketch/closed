@@ -4,6 +4,7 @@ import { Pad } from './Pad';
 import { Smooth } from './Smooth';
 import { viti } from '../levels/Secrets';
 import { titleEggs } from '../ui/Eggs';
+import { onFit, view } from './Screen';
 import { turbo } from './Turbo';
 import * as THREE from 'three';
 import { G } from './ctx';
@@ -50,17 +51,19 @@ export class Game {
     this.sun.castShadow = true; const s = this.sun.shadow; s.mapSize.set(1024, 1024); s.bias = -0.0006; s.normalBias = 0.03; const c = s.camera; c.left = c.bottom = -17; c.right = c.top = 17; c.near = 1; c.far = 60; this.scene.add(this.hemi, this.sun, this.sun.target, this.lamp, G.fx.group);
     G.player = new Player(); this.scene.add(G.player.hero.root, G.player.corpse.root); for (const o of [G.player.hero.root, this.sun, this.sun.target, this.lamp, G.fx.group]) this.smooth.skip.add(o); G.hud = new HUD(); G.dev = new DevMode(); G.regia = new Regia(); G.gnuffo = new Gnuffo(); G.wits = new Wits(); G.insane = new Insane(); G.player.refreshLook();
     G.input.onAny = () => G.audio.unlock(); G.input.jumpAllowed = () => G.save.skill('salto'); G.input.onKey = (k) => { if (k === 'escape' || k === 'p') { if (this.uis.length) this.uis[this.uis.length - 1](); else if (this.state === 'play') G.hud.menu(); } else if ((k === 'e' || k === 'enter' || k === ' ') && !$('dialog').hidden) G.hud.closeDialog(); else if ((k === 'e' || k === 'enter') && this.state === 'play') G.regia.nudge(); };
-    this.quality(); let dpr = devicePixelRatio; addEventListener('resize', () => { if (devicePixelRatio !== dpr) { dpr = devicePixelRatio; this.quality(); } else this.resize(); }); addEventListener('orientationchange', () => setTimeout(() => this.resize(), 120)); this.resize();
+    this.quality(); let dpr = devicePixelRatio; const again = () => { if (devicePixelRatio !== dpr) { dpr = devicePixelRatio; this.quality(); } else this.resize(); }; onFit(again); addEventListener('resize', () => { if (devicePixelRatio !== dpr) again(); }); this.resize();
     addEventListener('pagehide', () => { G.save.write(); G.regia.saveAlbum(); }); document.addEventListener('visibilitychange', () => { this.last = 0; G.input.release(); if (document.hidden) { G.save.write(); if (this.state === 'play' && !this.uis.length && !this.busy) G.hud.menu('opzioni'); } });
   }
   // ───────────── resa ─────────────
   /** Applica la taratura scelta per questo dispositivo (vedi Prep). */
   refit() { const t = this.prep.tune, m = this.maxPr; this.pr = this.pr0 = t ? Math.min(m, t.pr) : m; if (t) { this.shEvery = t.sh; this.top = this.hz = t.hz; this.fps0 = this.slow = 0; turbo.rest = t.hz <= 65; } this.gaps.length = 0; this.fpsT = this.fpsN = 0; this.last = 0; this.renderer.setPixelRatio(this.pr); this.resize(); }
   quality() { const lo = G.save.d.lowfx; this.pr = this.pr0 = Math.min(this.maxPr, this.prep.tune?.pr ?? 9); G.fx.mul = lo ? 0.5 : 1; this.renderer.setPixelRatio(this.pr); const sz = lo ? 512 : PC ? 2048 : 1024; if (this.sun.shadow.mapSize.x !== sz) { this.sun.shadow.mapSize.set(sz, sz); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; } this.resize(); }
-  private resize() { const w = innerWidth, h = innerHeight; this.renderer.setSize(w, h, false); G.cam.resize(w, h); }
+  private resize() { const { w, h } = view; this.renderer.setSize(w, h, false); G.cam.resize(w, h); }
+  /** Telefono girato in verticale: tutto fermo, silenzio compreso, finché non torna in orizzontale. */
+  turned(on: boolean) { G.input.release(); this.last = 0; const c = G.audio.ctx; if (on) void c?.suspend(); else { if (!document.hidden) void c?.resume(); if (this.state === 'play') { G.player.safe = Math.max(G.player.safe, 1); if (!this.inUI) G.wits.turned(); } } }
   theme(t: Theme) { this.scene.background = new THREE.Color(t.bg); this.fog = t.fog ? new THREE.Fog(t.bg, t.fog[0], t.fog[1]) : null; this.hemi.color.set(t.sky); this.hemi.groundColor.set(t.ground); this.hemi0 = t.hemi * 0.8; this.sun.color.set(t.sun); this.sun.intensity = this.sun0 = t.sunI * 1.12; this.sunOff.set(t.sunDir[0] * 1.15, t.sunDir[1] * 0.8, t.sunDir[2] * 0.9); this.lamp.intensity = t.lamp ?? 0; this.lamp.visible = !!t.lamp; const z = this.sunOff.clone().normalize(), x = new THREE.Vector3(0, 1, 0).cross(z).normalize(); this.sunB = [x, z.clone().cross(x)]; }
   render(a: number, dt = 0) {
-    const p = G.player, r = p.hero.root; p.render(a, dt); if (dt) G.cam.update(dt, r.position, p.state === 'alive' ? p.vel.x : 0, p.state === 'alive' ? p.vel.z : 0, this.focus);
+    const p = G.player, r = p.hero.root; p.render(a, dt); if (dt) G.cam.update(dt, r.position, p.state === 'alive' ? p.go.x : 0, p.state === 'alive' ? p.go.z : 0, this.focus);
     // la mappa d'ombra segue la scena a scatti di un texel per non sfarfallare
     // (scatti misurati sulla griglia della mappa, non su quella del pavimento: è inclinata)
     const f = G.cam.focus, q = 34 / this.sun.shadow.mapSize.x, S = this.sunB, c = this.sun.target.position.set(f.x, f.y, f.z - 1.5), u = c.dot(S[0]), v = c.dot(S[1]); c.addScaledVector(S[0], Math.round(u / q) * q - u).addScaledVector(S[1], Math.round(v / q) * q - v); this.sun.position.copy(c).add(this.sunOff); this.lamp.position.set(r.position.x, r.position.y + 5, r.position.z + 2.4);
@@ -68,10 +71,10 @@ export class Game {
   }
   start() {
     const loop = (t: number) => {
-      requestAnimationFrame(loop); if (this.frozen || this.prepping) return; const d = (t - this.lastT) / 1000; this.lastT = t; if (d > 0 && d < 0.1) this.every += (d - this.every) * 0.1;
+      requestAnimationFrame(loop); if (this.frozen || this.prepping || view.turned) return; const d = (t - this.lastT) / 1000; this.lastT = t; if (d > 0 && d < 0.1) this.every += (d - this.every) * 0.1;
       // schermo più veloce del dispositivo: meglio 60 regolari che 80 a singhiozzo
       this.skip = this.top <= 65 && !turbo.on ? Math.max(1, Math.round(1 / this.every / 60)) : 1; if (++this.turn % this.skip) return;
-      this.frame(t); turbo.between(t, this.every, !this.uis.length && !document.hidden, (m) => { if (!this.frozen && !this.prepping) this.frame(m); });
+      this.frame(t); turbo.between(t, this.every, !this.uis.length && !document.hidden, (m) => { if (!this.frozen && !this.prepping && !view.turned) this.frame(m); });
     }; requestAnimationFrame(loop);
   }
   private frame(t: number) {
@@ -159,7 +162,7 @@ private adapt(dt: number) {
   /** Primo avvio: il titolo è già montato sotto, qui si prepara la scheda video e si prendono le misure al dispositivo. */
   async warmUp() { this.busy = true; await this.behind('titolo', () => { warmMenu(); }, { min: 2400 }); G.hud.shutter(false); this.busy = false; }
   /** Il protagonista steso sul tappeto, inquadrato come nella schermata iniziale. */
-  private bed() { const p = G.player, w = innerWidth > innerHeight; p.state = 'lock'; p.pose = 'sleep'; p.face = -0.5; p.pos.set(0.2, 0, 0.5); p.prev.copy(p.pos); G.level.baseCam = { dist: 8.4, pitch: 27, yaw: -0.32, ox: w ? -2.5 : 0, oy: w ? 0.9 : 1.9, fov: 36 }; G.cam.set(G.level.baseCam); G.cam.snap(p.pos); }
+  private bed() { const p = G.player, w = view.w > view.h; p.state = 'lock'; p.pose = 'sleep'; p.face = -0.5; p.pos.set(0.2, 0, 0.5); p.prev.copy(p.pos); G.level.baseCam = { dist: 8.4, pitch: 27, yaw: -0.32, ox: w ? -2.5 : 0, oy: w ? 0.9 : 1.9, fov: 36 }; G.cam.set(G.level.baseCam); G.cam.snap(p.pos); }
   /** Prologo e poi risveglio. `again`: rivisto dal menu, alla fine si torna al titolo senza toccare la partita. */
   intro(again = false) {
     if (this.busy) return; if (!again && (this.silent || this.noIntro || G.dev.on)) { this.wake(); return; } this.busy = true; this.hideTitle(); $('fade').classList.add('on');

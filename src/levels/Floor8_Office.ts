@@ -1,4 +1,5 @@
 // GRAN FINALE — La Direzione. Uffici, galleria delle tue morti, scrivanie sospese e IL RECLAMO, il boss fatto dei tuoi carnefici. Poi, la svendita.
+import { extras } from './Extras';
 import * as THREE from 'three';
 import { Kit, C, F, G } from './Kit';
 import { openDoor, replay } from './Gags';
@@ -41,7 +42,7 @@ export function floor8() {
   b.L.resets.push(() => { if (!boss.dead) { gate.set(false, true); if (intro) boss.active = true; } }); b.k = K; b.lv(Y); b.flag(-2.6, -44.8, { sx: -4, sz: -44.9, d: 'N' });
   for (const [r, k, y, o] of [[[-6, -4.6, 7, 4.6], 'office', 0, { wall: 0.35, mid: 0, live: 0 }], [[7.3, -12, 30, 9], 'office', 0, { wall: 0.95, mid: 0.4 }], [[-1, -23, 27, -15.8], 'living', 6, { wall: 0.35, mid: 0.2, pics: false }]] as [number[], never, number, object][]) b.lv(y).dress(r as never, { k, ...o });
   b.lv(0); b.route([-1, 0.4], [6.4, 0], [9.6, 0, 'w0.3'], [13, 0.6, 'w0.3'], [16.6, -0.6, 'w0.3'], [20.4, 0.4, 'w0.3'], [23.6, -2, 'w0.3'], [23.4, -6, 'w0.3'], [24.7, -10.6, 'w0.2'], [24.7, -14, 'u'], [24.7, -17.4], [20, -18.8], [15.6, -19.4, 'w0.2'], [9.6, -18.6, 'w0.2'], [5.6, -19.4], [0.6, -19.2, 'w0.2'], [-0.6, -19.2], [-3.2, -19.2, 'j'], [-5.3, -20.7, 'j'], [-4.3, -23.3, 'j'], [-5.9, -25.5, 'j'], [-4.1, -27.7, 'j'], [-5.5, -30.1, 'j'], [-3.9, -32.4, 'j'], [-4, -35.2, 'j'], [-4, -39], [-4, -43], [-4, -45.4], [-4, (cz + 6.6) / K], [-4, (cz + 3) / K, 'X']);
-  const u = b.L.route.findIndex((q) => q[2] === 'u'); b.L.botWait[u] = () => G.player.pos.y > 5.85; b.L.fightOver = () => boss.dead; b.L.bossRef = boss; return b.finish();
+  const u = b.L.route.findIndex((q) => q[2] === 'u'); b.L.botWait[u] = () => G.player.pos.y > 5.85; b.L.fightOver = () => boss.dead; b.L.bossRef = boss; extras(b, 8); return b.finish();
 }
 
 // ───────────────────────── CREDITI GIOCABILI: SVENDITA TOTALE ─────────────────────────

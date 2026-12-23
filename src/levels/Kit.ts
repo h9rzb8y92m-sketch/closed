@@ -3,6 +3,7 @@ import { T as tr } from '../core/i18n';
 import * as THREE from 'three';
 import { Builder, Level, Theme } from './LevelBuilder';
 import { G } from '../core/ctx';
+import { insane } from '../core/Insane';
 import { C, F } from '../graphics/MeshFactory';
 import { Dir, Rect, dirAng } from '../core/util';
 import { Shape } from '../graphics/Shape';
@@ -93,7 +94,7 @@ export class Kit extends Builder {
   step(x: number, z: number, y: number, w = 2.2, d = 2.2, c = C.card, t: 'card' | 'plastic' = 'card') { const k = this.k; this.deco(new Shape().box(w * k, y + 0.02, d * k, c, 0, 0, 0, { t, b: 0.05 }).build(), x, z); if (t === 'card') this.deco(new Shape().box(w * k * 0.2, 0.012, d * k + 0.01, C.tape, 0, y + 0.015, 0, { b: 0.002 }).build(), x, z); this.solid(x - w / 2, z - d / 2, x + w / 2, z + d / 2, -0.2, y, 'plain'); return this; }
   lift(x: number, z: number, o: { ty: number; w?: number; d?: number; speed?: number; y?: number }) { return this.L.add(new U.Lift(this.X(x), this.Y(o.y), this.Z(z), { ...this.sc(o, 'w', 'd'), ty: this.Y(o.ty) })); }
   pusher(x: number, z: number, o: { dir: Dir; w: number; travel: number; speed?: number; trig?: Rect; g?: THREE.BufferGeometry; rest?: number; wind?: number; y?: number }) { return this.L.add(new U.Pusher(this.X(x), this.Y(o.y), this.Z(z), { ...this.sc(o, 'travel'), trig: o.trig ? this.R(o.trig) : null })); }
-  floaty(x: number, z: number, o: { w: number; d: number; g: THREE.BufferGeometry; r?: number; t?: number; name?: string; gy?: number; bob?: number; y?: number }) { return this.L.add(new U.Floaty(this.X(x), this.Y(o.y), this.Z(z), o)); }
+  floaty(x: number, z: number, o: { w: number; d: number; g: THREE.BufferGeometry; r?: number; t?: number; name?: string; gy?: number; bob?: number; sink?: number; y?: number }) { return this.L.add(new U.Floaty(this.X(x), this.Y(o.y), this.Z(z), o)); }
   pend(x: number, z: number, o: { axis: 'x' | 'z'; len?: number; amp?: number; speed?: number; g?: THREE.BufferGeometry; y?: number }) { return this.L.add(new U.Pendulum(this.X(x), this.Y(o.y), this.Z(z), o)); }
   vac(x: number, z: number, r: Rect, y = 0) { return this.L.add(new U.Vacuum(this.X(x), this.Y(y), this.Z(z), { rect: this.R(r) })); }
   decoy(x: number, z: number, g: THREE.BufferGeometry, a = 0, box: [number, number, number] | null = null, y = 0) { return this.L.add(new U.Decoy(this.X(x), this.Y(y), this.Z(z), g, a, box)); }
@@ -104,7 +105,9 @@ export class Kit extends Builder {
   /** Arreda da solo una stanza, tenendosi lontano dal percorso: tanti innocenti, qualche infiltrato. */
   dress(r: Rect, o: Dress) { this.jobs.push({ r: this.R(r), y: this.Y(o.y), o }); return this; }
   private jobs: { r: Rect; y: number; o: Dress }[] = [];
-  finish() { const s = [this.ox, this.oy, this.oz, this.k]; this.ox = this.oy = this.oz = 0; this.k = 1; for (const j of this.jobs) dress(this, j.r, j.y, j.o); if (this.back) { this.pits = terrain(this, this.back); lights(this); } this.punch(); [this.ox, this.oy, this.oz, this.k] = s; return super.finish(); }
+  /** INSANE: in ogni stanza abbastanza grande qualcosa in più che rimbalza, e un robot che non ha niente da perdere. */
+  private madden() { const S = this.L.spawn; for (const { r, y } of this.rooms) { const w = r[2] - r[0], d = r[3] - r[1], a = w * d; if (a < 60 || r[1] > 100) continue; if (S.x > r[0] && S.x < r[2] && S.z > r[1] && S.z < r[3] && this.L.id === 1) continue; const q: Rect = [r[0] + 0.5, r[1] + 0.5, r[2] - 0.5, r[3] - 0.5], cx = (q[0] + q[2]) / 2, cz = (q[1] + q[3]) / 2; for (let i = 0; i < Math.min(3, Math.round(a / 85)); i++) this.L.add(new U.WildBall(cx, y, cz, { rect: q, r: 0.5 + i * 0.12, fury: 1.3 })); this.L.add(new U.Vacuum(cx + 1.5, y, cz + 1, { rect: q })); } }
+  finish() { const s = [this.ox, this.oy, this.oz, this.k]; this.ox = this.oy = this.oz = 0; this.k = 1; for (const j of this.jobs) dress(this, j.r, j.y, j.o); if (this.back) { this.pits = terrain(this, this.back); lights(this); } this.punch(); if (insane() && this.L.id < 9) this.madden(); [this.ox, this.oy, this.oz, this.k] = s; return super.finish(); }
   /** Dove c'è una botola il pavimento vero si interrompe: se la botola si apre, si cade davvero. */
   private punch() {
     for (const t of this.L.traps) if (t instanceof T.Pit) { const [a, c, d, e] = t.rect; for (const s of this.L.solids.slice()) { if (!s.on || s.tag === 'prop' || s.tag === 'wall' || s.tag === 'rail' || Math.abs(s.y1 - t.y) > 0.08 || s.x1 <= a || s.x0 >= d || s.z1 <= c || s.z0 >= e) continue; s.on = false; const p = (x0: number, z0: number, x1: number, z1: number) => { if (x1 - x0 > 0.01 && z1 - z0 > 0.01) this.L.addSolid({ ...s, x0, z0, x1, z1, on: true }); }; const m0 = Math.max(c, s.z0), m1 = Math.min(e, s.z1); p(s.x0, s.z0, s.x1, m0); p(s.x0, m1, s.x1, s.z1); p(s.x0, m0, Math.max(a, s.x0), m1); p(Math.min(d, s.x1), m0, s.x1, m1); } }

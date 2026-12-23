@@ -1,0 +1,8 @@
+// Fotografa una scena nel tempo: node tools/scena.mjs <reparto> <x> <z> <verso x> <verso z> <secondi fra foto> <n foto> <uscita.jpg> [y]
+// Le coordinate sono quelle della pianta (prima della scala). Se il personaggio arriva a destinazione, si ferma.
+import { open, load } from './lib.mjs';
+import { execFileSync } from 'child_process';
+const [id, x, z, tx, tz, dt, n, out, y, god = '1', w = '640', h = '320'] = process.argv.slice(2); const { b, p } = await open({ w: +w, h: +h }); await load(p, +id, 0);
+await p.evaluate(([x, z, y, god]) => { const G = __G, P = G.player; G.input.update = () => {}; G.input.touch = true; P.god = god; G.hud.show(true); G.save.set("g.dead"); G.save.d.gn = [Date.now() - 7e5, Date.now() - 2e5]; P.place(x * 1.22, y ?? Math.max(0, G.level.floorAt(x * 1.22, z * 1.22, 60)), z * 1.22, 0); for (let i = 0; i < 60; i++) { G.game.step(1 / 60); G.cam.update(1 / 20, P.pos, 0, 0, G.game.focus); } }, [+x, +z, y && y !== '-' ? +y : null, god === '1']);
+const F = []; for (let k = 0; k < +n; k++) { await p.evaluate(([tx, tz, dt]) => { const G = __G, P = G.player; for (let i = 0; i < dt * 60; i++) { const dx = tx * 1.22 - P.pos.x, dz = tz * 1.22 - P.pos.z, d = Math.hypot(dx, dz); G.input.x = d < 0.15 ? 0 : dx / Math.max(d, 0.6); G.input.z = d < 0.15 ? 0 : dz / Math.max(d, 0.6); G.game.step(1 / 60); G.cam.update(1 / 60, P.pos, P.vel.x, P.vel.z, G.game.focus); } G.game.render(1, 0.0001); }, [+tx, +tz, +dt]); const f = `/tmp/sc${process.pid}_${k}.jpg`; await p.screenshot({ path: f, type: 'jpeg', quality: 82 }); F.push(f); }
+await b.close(); const cols = Math.min(+w > +h ? 2 : 4, F.length); execFileSync('montage', [...F, '-tile', cols + 'x', '-geometry', '+4+4', out]);

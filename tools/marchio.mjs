@@ -1,0 +1,12 @@
+// Marchio ORENSO: fotogrammi della sequenza vera, tempi, salto con un tocco; poi titolo nelle due lingue e cartelli tradotti.
+import { chromium } from './lib.mjs';
+const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+const mk = async (w, h, o = {}) => { const c = await b.newContext({ viewport: { width: w, height: h }, locale: 'it-IT', ...o }); const p = await c.newPage(); p.errs = []; p.on('pageerror', (e) => { p.errs.push(e.message); console.log('ERR', e.message); }); return p; };
+let n = 0; const S = (p) => p.screenshot({ path: `/tmp/l${n++}.jpg`, type: 'jpeg', quality: 82 });
+let p = await mk(1000, 500); await p.goto('http://localhost:5199/#marchio', { waitUntil: 'commit' }); await p.waitForSelector('#orenso.go'); const t0 = Date.now();
+await p.evaluate(() => { const a = document.getAnimations(); a.forEach((q) => { q.pause(); q.currentTime = 900; }); }); await S(p); await p.evaluate(() => { document.getAnimations().forEach((q) => { q.currentTime = 1450; }); }); await S(p); await p.evaluate(() => { document.getAnimations().forEach((q) => { q.currentTime = 2900; q.play(); }); }); await S(p);
+await p.waitForFunction('window.__G && !document.getElementById("orenso")', null, { timeout: 60000 }); console.log('marchio finito dopo', Date.now() - t0, 'ms (rendering software)'); await p.waitForTimeout(400); await S(p);
+await p.locator('.langs button', { hasText: 'English' }).click(); await p.waitForTimeout(500); await S(p); console.log('lingua', await p.evaluate(() => [document.documentElement.lang, __G.save.d.lang, document.querySelector('.title h2').textContent]));
+await p.evaluate(() => { const g = __G.game; g.hideTitle(); g.state = 'play'; g.load(4, 0, true); __G.hud.show(true); __G.player.god = true; __G.hud.dialog('Oggi il cuoco propone:\nantipasto di lei,\nlei al forno,\nlei.', 'MENÙ DEL GIORNO'); }); await p.waitForTimeout(900); await S(p);
+// salto e telefono in verticale, primo avvio in inglese
+p = await mk(402, 800, { locale: 'en-GB', hasTouch: true, isMobile: true }); await p.goto('http://localhost:5199/#marchio', { waitUntil: 'commit' }); await p.waitForSelector('#orenso.go'); await p.waitForTimeout(1500); await S(p); const t1 = Date.now(); await p.touchscreen.tap(200, 400); await p.waitForFunction('window.__G && !document.getElementById("orenso")', null, { timeout: 60000 }); console.log('saltato in', Date.now() - t1, 'ms'); await p.waitForTimeout(300); await S(p); await b.close();

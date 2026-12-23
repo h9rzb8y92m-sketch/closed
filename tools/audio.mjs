@@ -1,0 +1,9 @@
+// Prova d'ascolto automatica: ogni brano e ogni effetto devono produrre segnale, senza eccezioni e senza saturare.
+import { open, load } from './lib.mjs';
+const { b, p } = await open({ w: 320, h: 200 }); await load(p, 1);
+await p.evaluate(async () => { const A = __G.audio; __G.game.silent = false; A.unlock(); await new Promise((r) => setTimeout(r, 2500)); const an = A.ctx.createAnalyser(); an.fftSize = 32768; A.master.connect(an); window.__an = an; const d = new Float32Array(an.fftSize); window.__lv = () => { an.getFloatTimeDomainData(d); let s = 0, k = 0; for (const v of d) { s += v * v; k = Math.max(k, Math.abs(v)); } return [+(20 * Math.log10(Math.sqrt(s / d.length) + 1e-9)).toFixed(1), +k.toFixed(2)]; }; });
+console.log('campioni decodificati', await p.evaluate(() => Object.keys(__G.audio.buf).length), 'stato', await p.evaluate(() => __G.audio.ctx.state));
+for (const s of ['muzak', 'garden', 'night', 'kitchen', 'antique', 'canyon', 'xmas', 'cosmic', 'boss', 'credits', 'arcade']) { const r = await p.evaluate(async (s) => { __G.audio.music(s); const o = []; for (let i = 0; i < 5; i++) { await new Promise((r) => setTimeout(r, 900)); if (i) o.push(__lv()); } return [__G.audio.playing, o.map((q) => q.join('/')).join('  ')]; }, s); console.log(s.padEnd(9), r[0] === s ? 'ok' : 'NO', 'RMS dB/picco:', r[1]); }
+await p.evaluate(() => { __G.audio.music(null); }); await p.waitForTimeout(900);
+const names = (process.argv[2] ?? 'jump,slam,checkpoint').split(','); for (const n of names) { const r = await p.evaluate(async (n) => { try { __G.audio.sfx(n); } catch (e) { return 'ECCEZIONE ' + e.message; } let m = [-99, 0]; for (let i = 0; i < 4; i++) { await new Promise((r) => setTimeout(r, 90)); const v = __lv(); if (v[1] > m[1]) m = v; } await new Promise((r) => setTimeout(r, 550)); return m[1] < 0.01 ? 'MUTO' : m.join('/'); }, n); console.log(n.padEnd(11), r); }
+console.log(p.errs.length, 'errori'); await b.close();

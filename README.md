@@ -1,6 +1,6 @@
 # CLOSED! – Fuga dall'Iperarredo
 
-Gioco 3D low-poly per telefono, versione 4.0.0: ti addormenti su un divano in esposizione, il megastore ha chiuso e i mobili ti odiano. Otto reparti su più livelli che cambiano a ogni morte, sei ammezzati in cui il gioco diventa un altro gioco, cunicoli e stanze da scovare, otto commissioni, quattro minigiochi, una modalità INSANE, una Direzione che commenta ogni figuraccia, un boss montato con gli arredi che ti hanno ucciso di più e una svendita finale. In italiano e in inglese.
+Gioco 3D low-poly per telefono, versione 4.0.1: ti addormenti su un divano in esposizione, il megastore ha chiuso e i mobili ti odiano. Otto reparti su più livelli che cambiano a ogni morte, sei ammezzati in cui il gioco diventa un altro gioco, cunicoli e stanze da scovare, otto commissioni, quattro minigiochi, una modalità INSANE, una Direzione che commenta ogni figuraccia, un boss montato con gli arredi che ti hanno ucciso di più e una svendita finale. In italiano e in inglese.
 
 Three.js, TypeScript, Vite. Nessun modello o texture esterna: ogni mobile e ogni materiale (legno, stoffa, mattoni, moquette) è costruito dal codice. La musica è sintetizzata in tempo reale, gli effetti mescolano sintesi e campioni.
 
@@ -47,10 +47,13 @@ Apri l'indirizzo che compare (di solito `http://localhost:5173`).
 4. Se il computer chiede se accettare connessioni in entrata per Node, scegli **Consenti**.
 5. Sul telefono apri quell'indirizzo con Safari (iPhone) o Chrome (Android), ruota in orizzontale e tocca per iniziare.
 
+**Solo in orizzontale:** se il telefono o il tablet è in verticale il gioco si ferma e chiede di girarlo. Se girandolo non cambia niente, togli il blocco rotazione.
+
 **A schermo intero:** su iPhone Condividi → Aggiungi alla schermata Home; su Android menu ⋮ → Aggiungi a schermata Home. Si apre senza le barre del browser.
 
 **Se qualcosa non va**
 
+- *Una striscia nera in basso, app aperta dalla Home di iPhone o iPad*: è un difetto di iOS, che fa partire l'app più bassa dello schermo. Il gioco chiede subito l'altezza piena; se iOS non la concede, si centra nello spazio visibile.
 - *La pagina non si apre*: controlla il Wi-Fi, spegni eventuali VPN, verifica che il firewall non blocchi Node. Il numero dopo i due punti deve essere 4173.
 - *120 Hz*: il gioco segue da solo la frequenza dello schermo (90, 120, 144, 165, 240). In *Pausa e audio* la riga «Fotogrammi al secondo» dice quanti ne disegna. Su iPhone e iPad con ProMotion Safari tiene le pagine web a 60 Hz: il gioco aggira il limite con la «Modalità 120 Hz», già attiva. Se resta a 60, l'interruttore vero è in Impostazioni → App → Safari → Avanzate → Feature Flags → *Prefer Page Rendering Updates near 60fps*, da spegnere. Con il Risparmio energetico acceso iOS non supera comunque i 60.
 - *Nessun suono su iPhone*: togli la modalità silenziosa. Safari azzera l'audio delle pagine web quando l'interruttore è su muto.

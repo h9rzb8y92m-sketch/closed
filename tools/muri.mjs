@@ -1,0 +1,17 @@
+// Il corpo resta fuori dai muri? In ogni reparto spinge il protagonista contro le pareti in 8 direzioni e misura quanto testa, mani e piedi entrano nel volume solido.
+// Uso: node tools/muri.mjs [reparti] [foto]
+import { open, load } from './lib.mjs'; import { writeFileSync } from 'fs';
+const ids = (process.argv[2] ?? '1,2,3,4,5,6,7,8').split(',').map(Number), { b, p } = await open({ w: 640, h: 360 }); let bad = 0;
+for (const id of ids) {
+  await load(p, id, 0); const r = await p.evaluate(async (id) => {
+    const G = __G, P = G.player, L = G.level, I = G.input, V = P.pos.constructor, rr = G.game.renderer, draw = rr.render; rr.render = () => {}; I.update = () => {}; P.god = true; for (const t of L.traps) { t.evil = false; t.awake = false; } const S = new Set(), done = []; for (const f of L.route ?? []) L.near(f[0], f[1], 9, (s) => { if (s.on && s.y1 - s.y0 > 1.6 && !s.ref) S.add(s); });
+    const v = new V(), out = { brutti: [], prove: 0, max: 0, dove: '', lean: 0, scosta: 0 };
+    for (const s of S) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const cx = (s.x0 + s.x1) / 2, cz = (s.z0 + s.z1) / 2, x = dx ? (dx > 0 ? s.x0 - 0.7 : s.x1 + 0.7) : cx, z = dz ? (dz > 0 ? s.z0 - 0.7 : s.z1 + 0.7) : cz, y = L.floorAt(x, z, s.y0 + 1.9); if (y < s.y0 - 1 || y > s.y1 - 1.4 || L.blocked(x, z, y, 0.3, 0.6)) continue; if (done.some((q) => Math.hypot(q[0] - x, q[1] - z) < 1.5)) continue; done.push([x, z]);
+      P.place(x, y, z, Math.atan2(dx, dz)); out.prove++;
+      for (let i = 0; i < 40; i++) { for (const k of Object.keys(I.buf)) I.buf[k] = 0; if (i === 26) I.buf.jump = 0.1; const w = i % 2 ? 0.5 : -0.5, c = Math.cos(G.cam.yaw), n = Math.sin(G.cam.yaw), ix = dx + (dx ? 0 : w), iz = dz + (dz ? 0 : w); I.x = ix * c - iz * n; I.z = ix * n + iz * c; G.game.step(1 / 60); P.render(1, 1 / 60); if (i < 12 || P.state !== 'alive') continue;
+        P.hero.root.updateMatrixWorld(true); v.set(0, 0.04, 0).applyMatrix4(P.hero.head.matrixWorld); let d = 0, W = null; L.near(v.x, v.z, 0.4, (q) => { if (q.tag === 'ball' || q.y1 < P.pos.y + 1.6 || q.y0 > v.y) return; const e = Math.hypot(v.x - Math.max(q.x0, Math.min(q.x1, v.x)), v.z - Math.max(q.z0, Math.min(q.z1, v.z))); if (0.33 - e > d) { d = 0.33 - e; W = q; } }); if (d > (out.brutti.at(-1)?.k === out.prove ? out.brutti.at(-1).d : 0.1)) { if (out.brutti.at(-1)?.k === out.prove) out.brutti.pop(); out.brutti.push({ k: out.prove, d, s: `${(d * 100).toFixed(0)}cm in ${[P.pos.x, P.pos.y, P.pos.z].map((n) => n.toFixed(2))} verso ${dx},${dz} blocco ${[W.x0, W.x1, W.z0, W.z1, W.y0, W.y1].map((n) => n.toFixed(2))} off ${P.off.x.toFixed(2)},${P.off.z.toFixed(2)} i${i}` }); } if (d > out.max) { out.max = d; out.dove = [P.pos.x, P.pos.y, P.pos.z, dx, dz].map((q) => +q.toFixed(1)).join(' '); } const up = new V(0, 1, 0).transformDirection(P.hero.body.matrixWorld).y; out.lean = Math.max(out.lean, Math.acos(Math.min(1, up))); out.scosta = Math.max(out.scosta, Math.hypot(P.off.x, P.off.z)); }
+    } rr.render = draw; return out;
+  }, id); if (r.max > 0.12) bad++; for (const q of r.brutti) console.log('   ', q.s); console.log(`R${id}: ${r.prove} pareti, ${r.brutti.length} con la testa dentro, testa dentro al massimo ${(r.max * 100).toFixed(0)} cm (${r.dove}), inclinazione massima ${(r.lean * 57.3).toFixed(0)}°, scostamento ${(r.scosta * 100).toFixed(0)} cm`);
+}
+await b.close(); console.log(bad ? `DA RIVEDERE: ${bad}` : 'ok');

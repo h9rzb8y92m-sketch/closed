@@ -52,6 +52,8 @@ public class MainActivity extends BridgeActivity {
   edit(`${A}/Info.plist`, (s) => {
     const land = '<array>\n\t\t<string>UIInterfaceOrientationLandscapeLeft</string>\n\t\t<string>UIInterfaceOrientationLandscapeRight</string>\n\t</array>';
     s = s.replace(/(<key>UISupportedInterfaceOrientations(?:~ipad)?<\/key>\s*)<array>[\s\S]*?<\/array>/g, (_, k) => k + land).replace(/(<key>UIViewControllerBasedStatusBarAppearance<\/key>\s*)<true\/>/, '$1<false/>');
+    // 120 Hz sugli iPhone ProMotion: senza questa riga iOS tiene le app a 60
+    if (!s.includes('CADisableMinimumFrameDurationOnPhone')) s = s.replace('</dict>\n</plist>', '\t<key>CADisableMinimumFrameDurationOnPhone</key>\n\t<true/>\n</dict>\n</plist>');
     return s.includes('UIStatusBarHidden') ? s : s.replace('</dict>\n</plist>', '\t<key>UIStatusBarHidden</key>\n\t<true/>\n</dict>\n</plist>');
   });
   fs.copyFileSync(`${R}/AppIcon-1024.png`, `${A}/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png`);

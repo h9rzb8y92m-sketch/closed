@@ -1,0 +1,4 @@
+// Pianta di un reparto dall'alto, con stanze, percorso, numeretti e oggetti: esce un JSON da disegnare. node tools/pianta.mjs <reparti>
+import { open, load } from './lib.mjs'; import fs from 'fs'; const ids = (process.argv[2] ?? '1').split(',').map(Number), { b, p } = await open({ w: 200, h: 120 }), out = {};
+for (const id of ids) { await load(p, id, 0); out[id] = await p.evaluate(() => { const L = __G.level, S = new Set(); for (let x = -90; x < 110; x += 2) for (let z = -90; z < 90; z += 2) L.near(x, z, 1, (s) => S.add(s)); const f = [...S].filter((s) => s.z0 < 100).map((s) => [s.x0, s.z0, s.x1, s.z1, s.y1, s.tag ?? '', s.y0]); return { f, route: L.route.map((q) => [q[0], q[1]]), flags: L.flags.map((q) => [q.x, q.z, q.y]), items: L.items.map((q) => [q.constructor.name, q.x, q.z, q.y]), traps: L.traps.map((t) => [t.constructor.name, t.x, t.z]) }; }); }
+fs.writeFileSync('/tmp/pianta.json', JSON.stringify(out)); await b.close();

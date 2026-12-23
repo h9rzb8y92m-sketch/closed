@@ -1,0 +1,10 @@
+:root { --u: calc(100vw / 1920); } /* le misure sono pensate a 1920 */
+.tc { position: absolute; font: 400 calc(78 * var(--u))/1.05 var(--display); color: #fff; text-align: center; white-space: nowrap; text-shadow: 0 calc(5 * var(--u)) 0 #0009, 0 calc(10 * var(--u)) calc(26 * var(--u)) #000a; -webkit-text-stroke: 0; will-change: transform; }
+.tc.voce { color: #ffcc3d; }
+.tc.grande { font-size: calc(170 * var(--u)); }
+.tc.cart { background: #e5383b; padding: .16em .42em .2em; border-radius: .12em; border: .06em solid #fff; text-shadow: 0 .05em 0 #0005; box-shadow: 0 .08em 0 #8f1d20, 0 .16em .3em #0008; }
+.tc.logo { font-size: calc(236 * var(--u)); background: #e5383b; padding: .1em .36em .16em; border-radius: .1em; border: .055em solid #fff; text-shadow: 0 .04em 0 #0005; box-shadow: 0 .05em 0 #8f1d20, 0 .12em .24em #000a; }
+.tc.sotto { font-size: calc(92 * var(--u)); }
+.tc.firma { font-size: calc(44 * var(--u)); color: #fff; opacity: .92; }
+.tc.folle { font-size: calc(290 * var(--u)); color: #ff4d42; text-shadow: 0 calc(10 * var(--u)) 0 #4a0808, 0 calc(22 * var(--u)) calc(60 * var(--u)) #000; letter-spacing: .02em; }
+.tc.nero { color: #1b1b22; text-shadow: none; -webkit-text-stroke: calc(16 * var(--u)) #fffdf6; paint-order: stroke fill; }

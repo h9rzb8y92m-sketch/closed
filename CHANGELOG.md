@@ -2,6 +2,32 @@
 
 La versione in uso si legge in piccolo nella schermata iniziale, in basso a destra. Per cambiarla: `src/version.ts` e `package.json`.
 
+## 3.1 — 23/12/2026
+
+**Difetti corretti**
+
+- **Non si cade più nello sfondo.** Un esploratore automatico ha provato oltre un milione e mezzo di passi e salti: c'erano 466 zone, quasi tutte ai lati delle scale, da cui si attraversava il terreno. Ora sono zero. Dove si vede il negozio ma non c'è pavimento c'è un confine invisibile; ogni scala ha un corrimano vero.
+- **Le botole uccidono davvero.** In tutto il gioco si aprivano senza far cadere nessuno, perché sotto restava il pavimento. Valeva anche per lo Specchio sincero e per lo zerbino traditore.
+- **Letti ribaltabili:** colpivano solo chi ci saliva sopra. Adesso danno una spinta anche a chi passa ai loro piedi.
+- **Pareti in comune fra due stanze** e arena finale: tolto lo sfarfallio. Tolte anche le fessure sulle soglie, in cui si poteva scivolare camminando piano.
+- Nel Reparto 7 una stanza passava sotto quella accanto e ne tagliava via una striscia.
+- **Chi resta incastrato** in un angolo chiuso dai mobili viene riportato al numeretto, senza contare un reso.
+
+**Novità**
+
+- **Otto passaggi segreti**, uno per reparto, ognuno con una regola diversa. Dietro c'è una stanza nascosta con una vite d'oro. Indizi nel menu, scheda Viti.
+- **Reparto 0**, che si apre con tutte le viti, e un **finale vero** che chiude la storia della lampadina. Premio compreso.
+- **Cinque numeri nuovi:** Questo lato su (Reparto 3), il pulsante congelato (4), Chi è lei? (5), l'asta del pavimento (6), due orsi e un muro (7).
+- **Due segreti nella schermata iniziale.**
+- I bagni del Reparto 1 sono un poco più clementi.
+
+## 3.0.3 — 23/12/2026
+
+- **120 Hz veri, e oltre.** Prima solo la posizione del personaggio e la camera seguivano gli schermi veloci: mobili, trappole, braccia e gambe, particelle e acqua andavano a 60 scatti al secondo anche su un monitor a 144 Hz. Ora si muove tutto alla frequenza dello schermo. Salti, tempi e trappole restano identici su ogni dispositivo (`src/core/Smooth.ts`).
+- **ProMotion su iPhone e iPad.** Safari tiene le pagine web a 60 Hz: il gioco disegna un fotogramma in più a metà di ogni intervallo e lo consegna senza aspettare la pagina (`src/core/Turbo.ts`). Si spegne da *Pausa e audio* → *Modalità 120 Hz*; se il dispositivo non lo regge, torna a 60 da solo.
+- **Qualità adattata allo schermo.** Se la scheda video non arriva alla frequenza dello schermo il gioco abbassa un po' la risoluzione invece di perdere fluidità, e la rimette se non serve.
+- **Fotogrammi al secondo** in *Pausa e audio*. Le app per iPhone create con Capacitor dichiarano il supporto ai 120 Hz.
+
 ## 3.0.2 — 23/12/2026
 
 - **Il titolo non si traduce.** La serranda fra un reparto e l'altro dice CLOSED! in tutte le lingue; anche l'altro lato del cartello resta in inglese (OPEN).

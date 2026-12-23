@@ -1,6 +1,6 @@
 # CLOSED! – Fuga dall'Iperarredo
 
-Gioco 3D low-poly per telefono, versione 3.0.2: ti addormenti su un divano in esposizione, il megastore ha chiuso e i mobili ti odiano. Otto reparti su più livelli che cambiano a ogni morte, una Direzione che commenta ogni figuraccia, un boss montato con gli arredi che ti hanno ucciso di più e una svendita finale. In italiano e in inglese.
+Gioco 3D low-poly per telefono, versione 3.1.0: ti addormenti su un divano in esposizione, il megastore ha chiuso e i mobili ti odiano. Otto reparti su più livelli che cambiano a ogni morte, una Direzione che commenta ogni figuraccia, un boss montato con gli arredi che ti hanno ucciso di più e una svendita finale. In italiano e in inglese.
 
 Three.js, TypeScript, Vite. Nessun modello o texture esterna: ogni mobile e ogni materiale (legno, stoffa, mattoni, moquette) è costruito dal codice. La musica è sintetizzata in tempo reale, gli effetti mescolano sintesi e campioni.
 
@@ -52,6 +52,7 @@ Apri l'indirizzo che compare (di solito `http://localhost:5173`).
 **Se qualcosa non va**
 
 - *La pagina non si apre*: controlla il Wi-Fi, spegni eventuali VPN, verifica che il firewall non blocchi Node. Il numero dopo i due punti deve essere 4173.
+- *120 Hz*: il gioco segue da solo la frequenza dello schermo (90, 120, 144, 165, 240). In *Pausa e audio* la riga «Fotogrammi al secondo» dice quanti ne disegna. Su iPhone e iPad con ProMotion Safari tiene le pagine web a 60 Hz: il gioco aggira il limite con la «Modalità 120 Hz», già attiva. Se resta a 60, l'interruttore vero è in Impostazioni → App → Safari → Avanzate → Feature Flags → *Prefer Page Rendering Updates near 60fps*, da spegnere. Con il Risparmio energetico acceso iOS non supera comunque i 60.
 - *Nessun suono su iPhone*: togli la modalità silenziosa. Safari azzera l'audio delle pagine web quando l'interruttore è su muto.
 - *Va a scatti*: Menu (gruccia) → Opzioni → grafica leggera. Il gioco abbassa comunque da solo la risoluzione se il telefono fatica.
 - *Non vibra*: vedi il capitolo Vibrazione qui sotto.
@@ -135,6 +136,23 @@ Gruccia (o Menu nel titolo) → Opzioni → **Modalità sviluppatore**. Le trapp
 
 In basso a sinistra ci sono reparto, numeretto e coordinate; in alto compare il nome di chi ti ha colpito. Nel menu, *Colpi in questo reparto* riporta la classifica. Il codice è in `src/ui/DevMode.ts`.
 
+## Passaggi segreti (soluzioni)
+
+Uno per reparto, ognuno con una regola diversa. Dentro c'è una vite d'oro; con otto viti compare il **Reparto 0**, che porta al finale vero. Nel gioco gli indizi sono in Menu → **Viti**.
+
+| Reparto | Dove | Come si apre |
+|---|---|---|
+| 1 | sala da pranzo, armadio da cui esce neve | si entra nell'armadio |
+| 2 | vivaio, in fondo a destra | si attraversa la siepe che cinque nani stanno fissando |
+| 3 | viteria, parete di mattoni | tre colpi di brugola sulla «parete portante» |
+| 4 | ristorante, in alto a destra | fermi tre secondi sul montavivande |
+| 5 | stanza buia, espositore | trasformarsi in mobile sull'espositore vuoto |
+| 6 | casse, in alto a sinistra | farsi portare dal nastro dei resi |
+| 7 | cuscini nel vuoto, pedana di lato | buttarsi dove il cartello dice di non buttarsi |
+| 8 | open space, porta rosa | mettere in pausa davanti alla porta, poi riprendere |
+
+Altri due segreti stanno nella schermata iniziale: bussare più volte sull'insegna, e il codice ↑ ↑ ↓ ↓ ← → ← → B A (sul telefono: le stesse strisciate col dito, poi due tocchi). Le stanze sono in `src/levels/Secrets.ts`, il Reparto 0 in `src/levels/Floor0_Kind.ts`.
+
 ## Ritmo e ampiezza dei reparti
 
 - `WIDE` in `src/levels/Kit.ts` allarga o stringe la pianta di tutti i reparti senza cambiare la taglia dei mobili (ora 1,22).
@@ -156,6 +174,12 @@ In basso a sinistra ci sono reparto, numeretto e coordinate; in alto compare il 
 | `npm run bot -- hats` | raggiunge e apre gli 8 bauli |
 | `node tools/idle.mjs` | controlla che davanti a ogni numeretto si sia al sicuro |
 | `node tools/overlap.mjs` | controlla che le stanze non si sovrappongano |
+| `node tools/buchi.mjs all v` | da ogni punto raggiungibile prova tutte le direzioni: trova dove si esce dalla mappa o si resta incastrati |
+| `node tools/sfarfallio.mjs all` | trova le superfici che sfarfallano, con le foto |
+| `node tools/trappole.mjs` | controlla che ogni trappola colpisca davvero |
+| `node tools/ingombri.mjs` | mobili compenetrati, a mezz'aria o dentro i muri |
+| `node tools/segreti.mjs` / `zero.mjs` | apre gli otto passaggi, attraversa il Reparto 0 fino al finale vero |
+| `node tools/fluido.mjs 120 1` | fluidità su uno schermo a 120 Hz |
 | `node tools/vibra.mjs` | simula cinque dispositivi e mostra che cosa vibrerebbe |
 | `node tools/primo.mjs 1` | un giocatore alle prime armi, che non schiva nulla: quante volte arriva al numeretto dopo |
 | `node tools/prologo.mjs` | prologo fotogramma per fotogramma e durata |

@@ -9,6 +9,8 @@ import { floor6 } from './Floor6_Depot';
 import { floor7 } from './Floor7_Kids';
 import { floor8, credits } from './Floor8_Office';
 
+import { home, kind } from './Floor0_Kind';
+
 export interface FloorDef { id: number; where: string; title: string; color: string; sel: boolean; build: () => Level }
 export const FLOORS: FloorDef[] = [
   { id: 1, where: 'Piano 5 · Reparto 1', title: 'Soggiorni e Camere', color: '#ffd98a', sel: true, build: floor1 },
@@ -20,5 +22,8 @@ export const FLOORS: FloorDef[] = [
   { id: 7, where: 'Piano -1 · Reparto 7', title: 'Camerette e Giochi', color: '#f7bfd0', sel: true, build: floor7 },
   { id: 8, where: 'Ultimo piano · Finale', title: 'La Direzione', color: '#b9b4ff', sel: true, build: floor8 },
   { id: 9, where: 'Uscita', title: 'Svendita totale', color: '#fff', sel: false, build: credits },
+  // si apre solo con otto viti avanzate
+  { id: 10, where: 'Piano che non c’è · Reparto 0', title: 'Assistenza clienti', color: '#cfeee6', sel: false, build: kind },
+  { id: 11, where: 'Fuori', title: 'Casa', color: '#fff', sel: false, build: home },
 ];
 export const floorDef = (id: number) => FLOORS.find((f) => f.id === id) ?? FLOORS[0];

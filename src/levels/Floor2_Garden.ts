@@ -2,6 +2,7 @@
 import { Kit, C, F } from './Kit';
 import { jammed, mimic, shadows } from './Gags';
 import { NIGHT } from './Floor1_Showroom';
+import { hedge } from './Secrets';
 
 export function floor2() {
   const b = new Kit(2, 'Giardino e Terrazze', 'Piano 4', { ...NIGHT, bg: 0x20352f, sky: 0xeaf6e4, ground: 0x7a9a78, sun: 0xfff0c4, sunI: 2.3, music: 'garden' }); b.back = 'garden'; b.wallTex = 'brick'; const T = [0x7cc05a, 0x70b450], TER = 0xc9825a;
@@ -9,18 +10,19 @@ export function floor2() {
   b.lv(4); b.room(-5, -4.5, 24, 4.5, { st: 'turf', c: T, wall: TER, hN: 2.2, gS: [[19.6, 22.4]] }); b.spawn(-2.6, 0.4, 'E'); b.flag(-3.2, -1, { sx: -2.4, sz: 0.4, d: 'E' }); b.prop(F.carton(2.2, 0.5, 2.2, 0), -3.6, 2.2, { solid: false }); b.sign(0.2, -2, 'I nani da giardino sono di ceramica e non si muovono.\n\nLo diciamo per tranquillizzarla. Non si volti.', { t: 'VIVAIO' });
   b.cast(4, 7, ...[[3.4, -2.6], [5.6, 2.8], [8, -3.2], [10.6, 2.4], [12.6, -2.4], [15, 3], [17.2, -3], [18.6, 1.4]].map(([x, z], i) => b.creep(x, z, { kind: 'gnome', c: [C.red, C.green, C.yellow, C.blue][i % 4], speed: 4.6 }))); b.pit(13.4, 0, { w: 2.4, d: 3, delay: 0.14, color: T[0], plain: true, t: 'grass' }).maybe(0.4);
   b.announce([1.5, -4.5, 4, 4.5], 'Bentornato. Il reso è stato rifiutato da tutti i fornitori.', 3.2);
+  hedge(b, 22.7, -3.95, [22.4, -1.4]);
   // ── B. Patio dei barbecue ──
   b.stairs(21, 4.8, 'S', 2.6, 0, -1.5, { c: 0xd8cbb0, c2: 0xb5a488 }); b.lv(2.5); b.room(7, 8.1, 24, 17, { st: 'stone', c: [0xe3d6bd, 0xd8c8a8, 0xece2cc], wall: TER, hN: 1.2, gN: [[19.6, 22.4]], gW: [[11.4, 14]] }); b.flag(22.8, 9.6, { sx: 21.4, sz: 9.8 });
   b.cast(2, 3, b.lance(18, 8.9, { dir: 'S', color: C.red, reach: 8 }), b.lance(14.6, 16.2, { dir: 'N', color: C.teal, reach: 8 }), b.lance(11.6, 8.9, { dir: 'S', color: C.yellow, reach: 8 }), b.lance(8, 16.2, { dir: 'E', color: C.purple, reach: 15 })); b.cast(1, 2, b.vent(16.6, 12.6, { w: 1.8, d: 1.8, kind: 'fire', period: 2, on: 0.7 }), b.vent(13, 12.8, { w: 1.8, d: 1.8, kind: 'fire', period: 2.3, on: 0.8 })); b.cast(0, 1, b.snap(19, 14.2, { axis: 'x' }), b.snap(10, 13, { axis: 'z' })); b.sign(20, 15.4, 'Grigliate di prova ogni sabato. Il cliente porta la carne. Cioè sé stesso.', { t: 'BARBECUE' });
   b.stairs(7, 12.7, 'W', 2.6, 0, -2, { c: 0xd8cbb0, c2: 0xb5a488 });
   shadows(b, [12.4, 12.4, 19, 16.6]);
   // ── C. Piscina: materassini di dubbia lealtà, palloni di certa ostilità ──
-  b.lv(0.5); b.floor(-1.4, 10.4, 3, 15, { st: 'wood', c: [0xd9a868, 0xc99658] }); b.flag(1.8, 11.4, { sx: 1.4, sz: 12.8 }); b.water(-24, 4.6, -1.4, 20, { y: -0.4 }); for (const [x0, z0, x1, z1] of [[-24.4, 4.2, -1.4, 4.6], [-24.4, 20, -1.4, 20.4]]) b.floor(x0, z0, x1, z1, { y: 0, st: 'stone', c: [0xe3d6bd], th: 1.4 }); b.floor(-1.4, 4.2, -1, 10.4, { st: 'stone', c: [0xe3d6bd], th: 1.4 }).floor(-1.4, 15, -1, 20.4, { st: 'stone', c: [0xe3d6bd], th: 1.4 });
+  b.lv(0.5); b.floor(-1.4, 10.4, 3, 15, { st: 'wood', c: [0xd9a868, 0xc99658] }); b.flag(1.8, 11.4, { sx: 1.4, sz: 12.8 }); b.water(-24, 4.6, -1.4, 20, { y: -0.4 }); for (const [x0, z0, x1, z1] of [[-22.55, 4.2, -1.4, 4.6], [-24.4, 20, -1.4, 20.4]]) b.floor(x0, z0, x1, z1, { y: 0, st: 'stone', c: [0xe3d6bd], th: 1.4 }); b.floor(-1.4, 4.2, -1, 10.4, { st: 'stone', c: [0xe3d6bd], th: 1.4 }).floor(-1.4, 15, -1, 20.4, { st: 'stone', c: [0xe3d6bd], th: 1.4 });
   const ma = [[-3.4, 12.6, 0], [-5.8, 11, 1], [-8.2, 12.8, 2], [-10.6, 14.6, 0], [-13, 13, 1], [-15.4, 11.2, 2], [-17.8, 12.8, 0], [-20.2, 14.2, 1]].map(([x, z, k]) => b.floaty(x, z, { w: 1.9, d: 1.9, g: k === 2 ? F.float(C.pink, C.white) : F.raft(1.9, 1.9, [C.yellow, C.sky][k]), gy: k === 2 ? -0.3 : -0.02, y: 0 })), alt = [[-6.2, 14.2], [-13.2, 10], [-18, 10]].map(([x, z]) => b.floaty(x, z, { w: 1.8, d: 1.8, g: F.raft(1.8, 1.8, C.orange), gy: -0.02, y: 0 })); b.cast(3, 5, ...ma, ...alt); b.wild([-22, 5, -3, 19.6], { r: 0.75, y: -0.3 }); b.wild([-22, 5, -3, 19.6], { r: 0.6, y: -0.3, fury: 1.2 }); b.wild([-16, 5, -3, 19.6], { r: 0.9, y: -0.3 }).maybe(0.7); b.sign(2.2, 14.2, 'Piscina gonfiabile.\n\nProfondità: 40 cm. Vittime: varie.', { t: 'BORDO VASCA' });
   // isolotto col cappello
   b.floaty(-10.8, 17, { w: 1.7, d: 1.7, g: F.float(C.yellow, C.white), gy: -0.3 }).maybe(0.5); b.floor(-15.4, 16, -12.6, 19, { st: 'sand', c: [C.sand], th: 1 }); b.chest(-14, 17.6, 'paglia', { r: 0.3 });
   // ── D. Viale dei nani, in salita ──
-  b.floor(-28.4, 8.6, -22, 16.4, { st: 'stone', c: [0xe3d6bd, 0xd8c8a8] }); b.flag(-23.4, 15, { sx: -23.6, sz: 13.6, d: 'W' }); b.rail(-28.4, 16.4, -22, 16.4); b.rail(-28.4, 8.6, -28.4, 16.4); b.floor(-27.4, -2, -22.6, 8.6, { st: 'turf', c: T }); for (let z = -1; z < 8; z += 2) { b.prop(F.hedge(2, 1, 0.6), -27.7, z, { r: Math.PI / 2 }); b.prop(F.hedge(2, 1, 0.6), -22.3, z, { r: Math.PI / 2 }); }
+  b.floor(-28.4, 8.6, -22, 16.4, { st: 'stone', c: [0xe3d6bd, 0xd8c8a8] }); b.flag(-23.4, 15, { sx: -23.6, sz: 13.6, d: 'W' }); b.rail(-28.4, 16.4, -22, 16.4); b.rail(-28.4, 8.6, -28.4, 16.4); b.floor(-27.4, -2, -22.6, 8.6, { st: 'turf', c: T }); for (let z = -1; z < 8; z += 2) { b.prop(F.hedge(2, 1, 0.6), -27.12, z, { r: Math.PI / 2 }); b.prop(F.hedge(2, 1, 0.6), -22.88, z, { r: Math.PI / 2 }); }
   b.cast(5, 7, ...[7.4, 5.6, 3.8, 2, 0.2].flatMap((z, i) => [b.creep(-26.7, z, { kind: 'gnome', c: [C.red, C.blue][i % 2], speed: 5 }), b.creep(-23.3, z - 0.6, { kind: 'gnome', c: [C.yellow, C.green][i % 2], speed: 5 })])); b.sign(-26.8, 10, 'Siate gentili coi nani. Loro ricordano i volti.', { t: 'VIALE DEI NANI' }); b.escal(-25, -2, 'N', 2.8, 0, 2, 0.45); b.block(-27, -6, -26.4, -2, 0, 5); b.block(-23.6, -6, -23, -2, 0, 5);
   // ── E. Serra ──
   b.lv(2.5); b.room(-32, -21, -12, -6, { st: 'tile', c: [0xdfe9d8, 0xcfe0c6], wall: 0x9fd0b8, hN: 2.6, gS: [[-26.4, -23.6]], gE: [[-17.6, -14.4]] }); b.flag(-23.2, -7.2, { sx: -24.6, sz: -7.6 }); for (let x = -31; x < -12; x += 3.2) b.deco(F.neon(0xd8ffd0), x, -20.8, { y: 2.2, s: 0.7 });

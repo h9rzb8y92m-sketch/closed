@@ -10,7 +10,7 @@ import { T } from './core/i18n';
 import { noSplash, splash } from './ui/Splash';
 import { paintMaterials } from './ui/materials';
 
-const TEST = import.meta.env.DEV || location.hash === '#collaudo';
+const TEST = import.meta.env.DEV || location.hash.includes('collaudo');
 async function prepare() {
   try { await Promise.all([['Lilita One', lilita, '400'], ['Fredoka', fred5, '500'], ['Fredoka', fred6, '600']].map(async ([n, u, weight]) => { const f = new FontFace(n, `url(${u})`, { weight }); await f.load(); document.fonts.add(f); })); } catch { /* font di riserva di sistema */ }
   const b = document.getElementById('boot')!;

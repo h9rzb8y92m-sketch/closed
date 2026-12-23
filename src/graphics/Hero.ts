@@ -72,6 +72,7 @@ function heroParts() {
 export type Pose = 'run' | 'air' | 'celebrate' | 'attack' | 'tumble' | 'sleep' | 'climb' | 'read' | 'flop';
 
 export class Hero {
+  /** testa grossa (vedi ui/Eggs.ts) */ static big = false;
   root = new THREE.Group();     // posizione + orientamento
   body = new THREE.Group();     // squash & stretch, pose di morte
   head: THREE.Mesh; torso: THREE.Mesh; armL: THREE.Mesh; armR: THREE.Mesh; legL: THREE.Mesh; legR: THREE.Mesh;
@@ -114,6 +115,7 @@ export class Hero {
     b.scale.set(1 / Math.sqrt(this.squash), this.squash, 1 / Math.sqrt(this.squash));
     this.torso.scale.set(1, 1 + br, 1 + br * 1.5); this.torso.rotation.y = sw * 0.14 * m;
     this.head.position.y = 1.03 + br + Math.sin(this.phase * 2) * 0.012 * m; this.head.rotation.set(-0.08 * m, Math.sin(this.t * 0.7) * 0.12 * (1 - m), -sw * 0.05 * m);
+    this.head.scale.setScalar(Hero.big ? 1.7 : 1); if (Hero.big) this.head.position.y += 0.2;
     this.legL.rotation.set(sw * 1.05 * m, 0, 0); this.legR.rotation.set(-sw * 1.05 * m, 0, 0);
     this.armL.rotation.set(-sw * 1.15 * m, 0, -0.16 - 0.14 * m); this.armR.rotation.set(sw * 1.15 * m, 0, 0.16 + 0.14 * m);
     if (this.tool) this.armR.rotation.x = lerp(this.armR.rotation.x, -0.5, 0.5);

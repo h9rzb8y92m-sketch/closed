@@ -32,6 +32,8 @@ export class Level {
   /** suggerimenti per il bot di collaudo durante i numeri */ guides: (() => [number, number] | null)[] = []; /** da fare quando si lascia il reparto */ leave: (() => void)[] = []; /** da ridisegnare al prossimo passo */ dirty: (() => void)[] = []; /** scena in corso: gli altri numeri aspettano */ hold = false; /** all'ingresso nel reparto dal primo numeretto */ start: (() => void) | null = null;
   /** punti da lasciare sgombri quando si arreda: x, z, raggio */ avoid: [number, number, number][] = [];
   /** dove compare Gnuffo in questo reparto */ gn: { meet?: P3; die?: Rect; tomb?: P3; desk?: P3; stand?: P3; ghost?: P3[][] } = {};
+  /** quota del negozio che si vede attorno alle stanze (-Infinity dove c'è il vuoto) */ ground: (x: number, z: number) => number = () => -Infinity;
+  /** da avvisare quando si torna da una pausa: secondi passati */ paused: ((s: number) => void)[] = [];
   time = 0; private disposables: { dispose(): void }[] = [];
   constructor(public id: number, public title: string, public sub: string, public theme: Theme) {}
 
@@ -48,6 +50,11 @@ export class Level {
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const a = this.grid.get(this.key(i, j)); if (a) for (const s of a) if (s.on) f(s); }
     for (const s of this.dyn) if (s.on && s.x1 > x - r && s.x0 < x + r && s.z1 > z - r && s.z0 < z + r) f(s);
   }
+  private lim = new Map<number, Solid[]>();
+  /** Confine invisibile: ferma solo il giocatore, dalle fondamenta al soffitto. Sta dove si vede il negozio ma non c'è un pavimento vero. */
+  addLimit(x0: number, z0: number, x1: number, z1: number, y0 = -99, y1 = 99) { const s: Solid = { x0, z0, x1, z1, y0, y1, on: true, tag: 'limit' }; for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) for (let j = Math.floor(z0 / CELL); j <= Math.floor(z1 / CELL); j++) { const k = this.key(i, j); let a = this.lim.get(k); if (!a) this.lim.set(k, (a = [])); a.push(s); } this.limits.push(s); }
+  limits: Solid[] = [];
+  nearLimit(x: number, z: number, r: number, f: (s: Solid) => void) { const i0 = Math.floor((x - r) / CELL), i1 = Math.floor((x + r) / CELL), j0 = Math.floor((z - r) / CELL), j1 = Math.floor((z + r) / CELL); for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (const s of this.lim.get(this.key(i, j)) ?? []) if (s.on) f(s); }
   private gS: Solid | null = null;
   /** Quota del pavimento più alto sotto `yMax` (o -Infinity). */
   floorAt(x: number, z: number, yMax: number, m = 0.1): number {
@@ -93,7 +100,7 @@ export class Level {
 export type FloorStyle = 'check' | 'wood' | 'stone' | 'turf' | 'plain' | 'sand' | 'ice' | 'asphalt' | 'tile' | 'slab' | 'concrete' | 'snow' | 'carpet' | 'herring' | 'diamond' | 'plate';
 type WallKind = 'H' | 'L' | 'R' | 'X' | '-' | 'M';
 type Gap = [number, number];
-export interface RoomOpt { y?: number; st?: FloorStyle; c?: number[]; N?: WallKind; S?: WallKind; E?: WallKind; W?: WallKind; gN?: Gap[]; gS?: Gap[]; gE?: Gap[]; gW?: Gap[]; wall?: number; cap?: number; hN?: number; th?: number; side?: number }
+export interface RoomOpt { y?: number; st?: FloorStyle; c?: number[]; N?: WallKind; S?: WallKind; E?: WallKind; W?: WallKind; gN?: Gap[]; gS?: Gap[]; gE?: Gap[]; gW?: Gap[]; wall?: number; cap?: number; hN?: number; th?: number; side?: number; /** etichetta del pavimento: quelle sconosciute al terreno restano fuori dal negozio */ tag?: string }
 
 const FLOOR_TEX: Record<FloorStyle, TexName> = { check: 'marble', wood: 'wood', stone: 'stone', turf: 'grass', plain: 'paint', sand: 'sand', ice: 'marble', asphalt: 'asphalt', tile: 'marble', slab: 'stone', concrete: 'concrete', snow: 'snow', carpet: 'carpet', herring: 'wood', diamond: 'marble', plate: 'metal' };
 const waterMats: THREE.ShaderMaterial[] = [];
@@ -113,10 +120,10 @@ export class Builder {
   private solidW(x0: number, z0: number, x1: number, z1: number, y0: number, y1: number, tag?: string) { return this.L.addSolid({ x0: x0 + this.ox, z0: z0 + this.oz, x1: x1 + this.ox, z1: z1 + this.oz, y0: y0 + this.oy, y1: y1 + this.oy, on: true, tag }); }
 
   // ───────────── pavimenti ─────────────
-  floor(x0: number, z0: number, x1: number, z1: number, o: { y?: number; st?: FloorStyle; c?: number[]; th?: number; side?: number; ghost?: boolean } = {}) {
+  floor(x0: number, z0: number, x1: number, z1: number, o: { y?: number; st?: FloorStyle; c?: number[]; th?: number; side?: number; ghost?: boolean; tag?: string } = {}) {
     const k = this.k; x0 *= k; z0 *= k; x1 *= k; z1 *= k; const y = (o.y ?? 0) + this.oy, st = o.st ?? 'plain', c = o.c ?? [C.cream, C.white], th = o.th ?? 0.7;
     const X0 = x0 + this.ox, X1 = x1 + this.ox, Z0 = z0 + this.oz, Z1 = z1 + this.oz, r = rng(Math.abs(Math.round(X0 * 13 + Z0 * 7 + y * 5)) + 3);
-    if (!o.ghost) this.L.addSolid({ x0: X0, z0: Z0, x1: X1, z1: Z1, y0: y - th, y1: y, on: true, tag: st });
+    if (!o.ghost) this.L.addSolid({ x0: X0, z0: Z0, x1: X1, z1: Z1, y0: y - th, y1: y, on: true, tag: o.tag ?? st });
     // bordo della pedana, spezzato in blocchi per il frustum culling
     const nx = Math.max(1, Math.ceil((X1 - X0) / CHUNK)), nz = Math.max(1, Math.ceil((Z1 - Z0) / CHUNK)), side = o.side ?? 0x9c7b5c;
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
@@ -178,13 +185,13 @@ export class Builder {
   }
 
   // ───────────── muri, scale, ringhiere ─────────────
-  wall(x0: number, z0: number, x1: number, z1: number, o: { h?: number; c?: number; cap?: number; y?: number; t?: number; coll?: number; base?: number; tex?: TexName } = {}) {
+  wall(x0: number, z0: number, x1: number, z1: number, o: { h?: number; c?: number; cap?: number; y?: number; t?: number; coll?: number; base?: number; tex?: TexName; /** di quanto la faccia si sposta verso la propria stanza, e di quanto è più corta: due pareti nello stesso posto non si contendono i pixel */ lean?: number; trim?: number } = {}) {
     const k = this.k; x0 *= k; z0 *= k; x1 *= k; z1 *= k; const h = o.h ?? 0.75, t = o.t ?? 0.3, y = (o.y ?? 0) + this.oy, c = o.c ?? 0xe8d9bd, cap = o.cap ?? C.white, hor = Math.abs(x1 - x0) > Math.abs(z1 - z0), len = hor ? x1 - x0 : z1 - z0;
     if (len <= 0.01) return this;
     const n = Math.max(1, Math.ceil(len / 13));
     for (let i = 0; i < n; i++) {
-      const m = (i + 0.5) / n, X = (hor ? x0 + len * m : x0) + this.ox, Z = (hor ? z0 : z0 + len * m) + this.oz, L = len / n, ch = this.chunk(X, Z), hi = h > 1.4, s = hi && hor ? ch.tall : ch.cast, bx = (w: number, hh: number, dy: number, col: number, q: Opt) => s.box(hor ? L : t + w, hh, hor ? t + w : L, col, X, y + dy, Z, q); s.wall = hi && hor;
-      bx(0, h, 0, c, { b: 0.02, sh: hi ? 0.32 : 0.2, t: o.tex ?? this.wallTex }); s.box(hor ? L + 0.02 : t + 0.1, 0.1, hor ? t + 0.1 : L + 0.02, cap, X, y + h - 0.03, Z, { b: 0.025 });
+      const cut = o.trim ?? 0, lean = o.lean ?? 0, a0 = (len * i) / n + (i ? 0 : cut), a1 = (len * (i + 1)) / n - (i < n - 1 ? 0 : cut), m = (a0 + a1) / 2 / len, X = (hor ? x0 + len * m : x0 + lean) + this.ox, Z = (hor ? z0 + lean : z0 + len * m) + this.oz, L = a1 - a0, ch = this.chunk(X, Z), hi = h > 1.4, s = hi && hor ? ch.tall : ch.cast, bx = (w: number, hh: number, dy: number, col: number, q: Opt) => s.box(hor ? L + w * 0.12 : t + w, hh, hor ? t + w : L + w * 0.12, col, X, y + dy, Z, q); s.wall = hi && hor;
+      bx(0, h, 0, c, { b: 0.02, sh: hi ? 0.32 : 0.2, t: o.tex ?? this.wallTex }); s.box(hor ? L + 0.02 : t + 0.1, 0.1, hor ? t + 0.1 : L + 0.02, cap, X, y + h - 0.03 - cut * 0.5, Z, { b: 0.025 });
       // parete vera: zoccolo di legno, corrimano, cornice in alto
       if (hi) { const w = o.base ?? shade(mix(c, C.woodD, 0.55), 0.92); bx(0.09, 0.98, 0, w, { b: 0.015, t: 'wood' }); bx(0.16, 0.09, 0.96, cap, { b: 0.03 }); bx(0.15, 0.2, 0, shade(w, 0.72), { b: 0.02, t: 'wood' }); bx(0.12, 0.16, h - 0.5, cap, { b: 0.04 }); bx(0.2, 0.12, h - 0.14, cap, { b: 0.04 }); }
       s.wall = false;
@@ -201,7 +208,7 @@ export class Builder {
   }
   /** Scala: parte da (x,z) a quota y0 e avanza in `d` fino a y1. Restituisce la lunghezza occupata. */
   stairs(x: number, z: number, d: Dir, w: number, y0: number, y1: number, o: { c?: number; c2?: number; run?: number } = {}) {
-    const k = this.k; x *= k; z *= k; w *= k; const n = Math.max(1, Math.round(Math.abs(y1 - y0) / 0.25)), run = (o.run ?? 0.5) * k, [dx, dz] = DV[d], c = o.c ?? C.woodL, c2 = o.c2 ?? C.wood, lo = Math.min(y0, y1) - 0.7;
+    const k = this.k; x *= k; z *= k; w *= k; const n = Math.max(1, Math.round(Math.abs(y1 - y0) / 0.25)), run = (o.run ?? 0.5) * k, [dx, dz] = DV[d], c = o.c ?? C.woodL, c2 = o.c2 ?? C.wood, lo = Math.min(y0, y1) - 0.7; this.flights.push({ x: x + this.ox, z: z + this.oz, d, w, n, run, y0: y0 + this.oy, y1: y1 + this.oy });
     for (let i = 0; i < n; i++) {
       const y = y0 + ((y1 - y0) * (y1 > y0 ? i + 1 : i)) / n, cx = x + dx * (i + 0.5) * run, cz = z + dz * (i + 0.5) * run, sx = dx ? run : w, sz = dz ? run : w, X = cx + this.ox, Z = cz + this.oz, s = this.chunk(X, Z).cast;
       s.box(sx, y - lo - 0.08, sz, c2, X, lo + this.oy, Z, { b: 0.01, sh: 0.4 }).box(sx + (dx ? 0.05 : 0.08), 0.1, sz + (dz ? 0.05 : 0.08), c, X, y - 0.1 + this.oy, Z, { b: 0.02 });
@@ -209,15 +216,16 @@ export class Builder {
     }
     return (n * run) / k;
   }
+  /** scale costruite, in coordinate vere: servono a metterci i corrimano */ flights: { x: number; z: number; d: Dir; w: number; n: number; run: number; y0: number; y1: number }[] = [];
   /** stanze costruite, in coordinate vere: servono a metterci le lampade */ rooms: { r: Rect; y: number; hN: number }[] = [];
   room(x0: number, z0: number, x1: number, z1: number, o: RoomOpt = {}) {
-    const y = o.y ?? 0; this.rooms.push({ r: this.R([x0, z0, x1, z1]), y: y + this.oy, hN: (o.hN ?? 2.5) + TALL }); this.floor(x0, z0, x1, z1, { y, st: o.st, c: o.c, th: o.th, side: o.side });
+    const y = o.y ?? 0; this.rooms.push({ r: this.R([x0, z0, x1, z1]), y: y + this.oy, hN: (o.hN ?? 2.5) + TALL }); this.floor(x0, z0, x1, z1, { y, st: o.st, c: o.c, th: o.th, side: o.side, tag: o.tag });
     const e = 0.15 / this.k, wc = o.wall ?? 0xe9d6b4, cap = o.cap ?? C.white, hN = (o.hN ?? 2.5) + TALL;
     const seg = (k: WallKind, a: number, b: number, gaps: Gap[] | undefined, f: (p: number, q: number) => void) => { if (k === '-') return; let s = a; for (const [g0, g1] of (gaps ?? []).slice().sort((m, n) => m[0] - n[0])) { if (g0 > s) f(s, g0); s = Math.max(s, g1); } if (b > s) f(s, b); };
-    const put = (k: WallKind, a0: number, b0: number, a1: number, b1: number) => { if (k === 'H') this.wall(a0, b0, a1, b1, { h: hN, c: wc, cap, y }); else if (k === 'M') this.wall(a0, b0, a1, b1, { h: 1.3, c: wc, cap, y }); else if (k === 'L') this.wall(a0, b0, a1, b1, { h: 0.6, c: wc, cap, y }); else if (k === 'R') this.rail(a0, b0, a1, b1, { y }); else if (k === 'X') this.block(Math.min(a0, a1) - e, Math.min(b0, b1) - e, Math.max(a0, a1) + e, Math.max(b0, b1) + e, y); };
+    const put = (k: WallKind, a0: number, b0: number, a1: number, b1: number, s: number) => { const q = { c: wc, cap, y, lean: s * 0.02, trim: s > 0 ? 0.014 : 0 }; if (k === 'H') this.wall(a0, b0, a1, b1, { h: hN, ...q }); else if (k === 'M') this.wall(a0, b0, a1, b1, { h: 1.3, ...q }); else if (k === 'L') this.wall(a0, b0, a1, b1, { h: 0.6, ...q }); else if (k === 'R') this.rail(a0, b0, a1, b1, { y }); else if (k === 'X') this.block(Math.min(a0, a1) - e, Math.min(b0, b1) - e, Math.max(a0, a1) + e, Math.max(b0, b1) + e, y); };
     const L = (a: number) => (a === x0 ? a - 2 * e : a), R = (a: number) => (a === x1 ? a + 2 * e : a); // gli angoli si chiudono
-    seg(o.N ?? 'H', x0, x1, o.gN, (a, b) => put(o.N ?? 'H', L(a), z0 - e, R(b), z0 - e)); seg(o.S ?? 'L', x0, x1, o.gS, (a, b) => put(o.S ?? 'L', L(a), z1 + e, R(b), z1 + e));
-    seg(o.W ?? 'H', z0, z1, o.gW, (a, b) => put(o.W ?? 'H', x0 - e, a, x0 - e, b)); seg(o.E ?? 'H', z0, z1, o.gE, (a, b) => put(o.E ?? 'H', x1 + e, a, x1 + e, b));
+    seg(o.N ?? 'H', x0, x1, o.gN, (a, b) => put(o.N ?? 'H', L(a), z0 - e, R(b), z0 - e, 1)); seg(o.S ?? 'L', x0, x1, o.gS, (a, b) => put(o.S ?? 'L', L(a), z1 + e, R(b), z1 + e, -1));
+    seg(o.W ?? 'H', z0, z1, o.gW, (a, b) => put(o.W ?? 'H', x0 - e, a, x0 - e, b, 1)); seg(o.E ?? 'H', z0, z1, o.gE, (a, b) => put(o.E ?? 'H', x1 + e, a, x1 + e, b, -1));
     return this;
   }
   // ───────────── arredi statici ─────────────

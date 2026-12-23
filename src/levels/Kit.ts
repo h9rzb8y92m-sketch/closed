@@ -104,7 +104,11 @@ export class Kit extends Builder {
   /** Arreda da solo una stanza, tenendosi lontano dal percorso: tanti innocenti, qualche infiltrato. */
   dress(r: Rect, o: Dress) { this.jobs.push({ r: this.R(r), y: this.Y(o.y), o }); return this; }
   private jobs: { r: Rect; y: number; o: Dress }[] = [];
-  finish() { const s = [this.ox, this.oy, this.oz, this.k]; this.ox = this.oy = this.oz = 0; this.k = 1; for (const j of this.jobs) dress(this, j.r, j.y, j.o); if (this.back) { this.pits = terrain(this, this.back); lights(this); } [this.ox, this.oy, this.oz, this.k] = s; return super.finish(); }
+  finish() { const s = [this.ox, this.oy, this.oz, this.k]; this.ox = this.oy = this.oz = 0; this.k = 1; for (const j of this.jobs) dress(this, j.r, j.y, j.o); if (this.back) { this.pits = terrain(this, this.back); lights(this); } this.punch(); [this.ox, this.oy, this.oz, this.k] = s; return super.finish(); }
+  /** Dove c'è una botola il pavimento vero si interrompe: se la botola si apre, si cade davvero. */
+  private punch() {
+    for (const t of this.L.traps) if (t instanceof T.Pit) { const [a, c, d, e] = t.rect; for (const s of this.L.solids.slice()) { if (!s.on || s.tag === 'prop' || s.tag === 'wall' || s.tag === 'rail' || Math.abs(s.y1 - t.y) > 0.08 || s.x1 <= a || s.x0 >= d || s.z1 <= c || s.z0 >= e) continue; s.on = false; const p = (x0: number, z0: number, x1: number, z1: number) => { if (x1 - x0 > 0.01 && z1 - z0 > 0.01) this.L.addSolid({ ...s, x0, z0, x1, z1, on: true }); }; const m0 = Math.max(c, s.z0), m1 = Math.min(e, s.z1); p(s.x0, s.z0, s.x1, m0); p(s.x0, m1, s.x1, s.z1); p(s.x0, m0, Math.max(a, s.x0), m1); p(Math.min(d, s.x1), m0, s.x1, m1); } }
+  }
   /** Arena-agguato: cancelli su, ondate di mobili, cancelli giù quando sono finite. */
   arena(r: Rect, gates: I.Gate[], waves: { x: number; z: number; o?: T.ChaserOpt; d?: number }[][], o: { y?: number; flag?: string; done?: () => void; start?: () => void; say?: string } = {}) {
     const W = waves.map((w) => w.map((c) => ({ c: this.chaser(c.x, c.z, { life: 13, ...c.o, manual: true, y: o.y }), d: c.d ?? 0 }))); let i = -1, over = !!o.flag && G.save.has(o.flag), wait = 0; const set = (u: boolean) => gates.forEach((g) => g.set(u)); if (over) o.done?.();

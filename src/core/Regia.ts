@@ -55,7 +55,7 @@ export class Regia {
   }
   /** Il valore del cliente: cala a ogni reso, poi si paga per farsi portare via. */
   price(n: number) { if (n < 72) return euro(49.99 * 0.94 ** n); if (n < 90) return T('OMAGGIO'); return euro((89 - n) * 0.5); }
-  checkpoint() { this.saveAlbum(); if (Math.random() < 0.6) this.say(this.line(LN.WIN), 2.8); }
+  checkpoint() { this.saveAlbum(); if (G.level.id >= 10) { this.say(pick(['Continui così. Davvero.', 'Siamo fieri di lei. Ci imbarazza ammetterlo.', 'Numeretto valido. Nessun trucco.']), 2.8); return; } if (Math.random() < 0.6) this.say(this.line(LN.WIN), 2.8); }
 
   // ───────────── molestie continue ─────────────
   /** Dimenticarsi di essere odiati non è possibile: ogni pochi secondi succede qualcosa. */

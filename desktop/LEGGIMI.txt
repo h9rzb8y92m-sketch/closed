@@ -1,6 +1,6 @@
 CLOSED! - Fuga dall'Iperarredo
 An ORENSO Production
-Versione 3.0.2 per Windows 10 e 11 (64 bit)
+Versione 3.1.0 per Windows 10 e 11 (64 bit)
 
 
 COME SI AVVIA
@@ -30,6 +30,14 @@ INTERFACCIA
 
 Si ingrandisce da sola in proporzione al monitor.
 Per averla piu' piccola o piu' grande: Menu > Opzioni > Grandezza dell'interfaccia.
+
+
+120, 144, 165, 240 HZ
+
+Il gioco segue da solo la frequenza del monitor.
+Se resta a 60: Windows > Impostazioni > Sistema > Schermo > Impostazioni schermo avanzate,
+e scegli la frequenza piu' alta. Quanti fotogrammi disegna si legge nella stessa pagina
+della grafica leggera.
 
 
 SE QUALCOSA NON VA

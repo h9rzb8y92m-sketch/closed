@@ -2,6 +2,16 @@
 
 La versione in uso si legge in piccolo nella schermata iniziale, in basso a destra. Per cambiarla: `src/version.ts` e `package.json`.
 
+## 4.0.1 — 23/12/2026
+
+- **Personaggio inclinato:** in modalità normale ogni atterraggio aggiungeva un po' di sbandamento che non andava mai via, fino a camminare sdraiati. Lo sbandamento ora esiste solo in INSANE, dove si smaltisce.
+- **Testa e mani nei muri:** il corpo disegnato è più largo dell'ingombro con cui si urta. Ora si scosta da pareti e mobili alti, anche quando è steso a terra.
+- **Camera oltre il muro:** spingendo contro una parete l'inquadratura andava avanti da sola e il muro copriva il protagonista. Ora segue la velocità vera.
+- **Personaggio doppio:** il sosia che rifà la vita precedente era identico al protagonista e gli nasceva addosso. Ora è di cartone, porta il cartello SOSIA e aspetta che il posto sia libero. In modalità normale il corpo dell'ultimo reso sparisce prima.
+- **Solo in orizzontale:** con telefono o tablet in verticale il gioco si ferma, audio compreso, e un foglio di istruzioni invita a girarlo.
+- **Schermo non centrato su iPhone e iPad:** l'app aperta dalla Home chiede subito tutta l'altezza e si rimisura più volte dopo ogni rotazione.
+- Nuovi controlli: `tools/muri.mjs` (testa nei muri e inclinazione), `tools/gira.mjs` (verticale e avvio iOS).
+
 ## 4.0 — 23/12/2026
 
 **Gioco nuovo**

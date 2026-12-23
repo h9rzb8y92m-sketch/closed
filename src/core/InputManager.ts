@@ -79,6 +79,7 @@ export class InputManager {
     if (m > 0) { const DEAD = 0.14, k = clamp((m - DEAD) / (0.86 - DEAD), 0, 1) / m; x *= k; z *= k; }
     const kx = +(K.has('d') || K.has('arrowright')) - +(K.has('a') || K.has('arrowleft')), kz = +(K.has('s') || K.has('arrowdown')) - +(K.has('w') || K.has('arrowup'));
     if (kx || kz) { const l = Math.hypot(kx, kz); x = kx / l; z = kz / l; } else if (this.px || this.pz) { x = this.px; z = this.pz; }
-    this.x = x; this.z = z;
+    if (K.has('shift') && !m) { x *= 0.4; z *= 0.4; } if (this.mirror) { x = -x; z = -z; } this.x = x; this.z = z;
   }
+  /** comandi in manutenzione (vedi Insane) */ mirror = false;
 }

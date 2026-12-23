@@ -1,6 +1,7 @@
 // La Direzione: decide a ogni vita chi è cattivo, commenta, umilia, fotografa. È il vero antagonista del gioco.
 import * as THREE from 'three';
 import { G } from './ctx';
+import { insane } from './Insane';
 import { TAU, clamp, pick, rand } from './util';
 import * as LN from './Lines';
 import { T, euro } from './i18n';
@@ -28,7 +29,7 @@ export class Regia {
   }
 
   /** Quanto è cattivo il tratto che si sta giocando (vedi Level.pace). */
-  get pace() { return G.level.pace[G.save.d.flag] ?? 1; }
+  get pace() { const k = G.level.pace[G.save.d.flag] ?? 1; return insane() ? Math.max(1, k) : k; }
   private mood = 0; private moodN = 0;
   /** Conseguenze del sondaggio: per qualche vita i mobili odiano di più (o di meno). */
   grudge(k: number, lives: number) { this.mood = k; this.moodN = lives; }
@@ -37,8 +38,8 @@ export class Regia {
   /** dove si è passati nella vita precedente: i mobili prendono appunti */ private trail: [number, number][] = []; private trailT = 0;
   /** Nuova vita: ogni arredo pesca se fare il bravo o no. Chi ha appena colpito spesso si finge innocente. */
   cast() {
-    const L = G.level, md = this.moodN > 0 ? this.mood : 0; for (const t of L.traps) { if (t.odds < 1) { let o = Math.min(0.92, t.odds * (hate(L.id) + md)); if (t === this.last) o *= 0.45; t.evil = Math.random() < o; } else t.evil = true; }
-    for (const g of L.casts) { const a = g.t.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } if (this.last && a.length > g.hi) a.sort((x, y) => +(x === this.last) - +(y === this.last)); if (this.trail.length > 8 && a.length > g.hi && Math.random() < 0.45) { const near = new Map(a.map((t) => [t, Math.min(...this.trail.map(([x, z]) => Math.hypot(t.x - x, t.z - z))) + rand(0, 1.6) + (t === this.last ? 9 : 0)])); a.sort((x, y) => near.get(x)! - near.get(y)!); } const n = md < 0 ? g.lo : md > 0 ? g.hi : Math.round(rand(g.lo - 0.49, g.hi + 0.49)); a.forEach((t, i) => (t.evil = i < n)); }
+    const L = G.level, md = this.moodN > 0 ? this.mood : 0; for (const t of L.traps) { if (t.odds < 1) { let o = Math.min(0.92, t.odds * (hate(L.id) + md)); if (insane() && G.game.stuck < 25) o = Math.min(0.96, o * 1.35 + 0.12); else if (t === this.last) o *= 0.45; t.evil = Math.random() < o; } else t.evil = true; }
+    for (const g of L.casts) { const a = g.t.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } if (this.last && a.length > g.hi) a.sort((x, y) => +(x === this.last) - +(y === this.last)); if (this.trail.length > 8 && a.length > g.hi && Math.random() < 0.45) { const near = new Map(a.map((t) => [t, Math.min(...this.trail.map(([x, z]) => Math.hypot(t.x - x, t.z - z))) + rand(0, 1.6) + (t === this.last ? 9 : 0)])); a.sort((x, y) => near.get(x)! - near.get(y)!); } const n = insane() ? g.hi : md < 0 ? g.lo : md > 0 ? g.hi : Math.round(rand(g.lo - 0.49, g.hi + 0.49)); a.forEach((t, i) => (t.evil = i < n)); }
     for (const f of L.mut) f();
   }
   newLife() { if (this.moodN > 0 && this.lifeT > 0) this.moodN--; this.lifeT = 0; this.idleT = 0; this.nextT = rand(7, 13); for (const m of this.msl) { m.on = false; m.m.visible = false; } this.cookie(false); this.endGags(); this.drawBoard(); }
@@ -55,7 +56,7 @@ export class Regia {
   }
   /** Il valore del cliente: cala a ogni reso, poi si paga per farsi portare via. */
   price(n: number) { if (n < 72) return euro(49.99 * 0.94 ** n); if (n < 90) return T('OMAGGIO'); return euro((89 - n) * 0.5); }
-  checkpoint() { this.saveAlbum(); if (G.level.id >= 10) { this.say(pick(['Continui così. Davvero.', 'Siamo fieri di lei. Ci imbarazza ammetterlo.', 'Numeretto valido. Nessun trucco.']), 2.8); return; } if (Math.random() < 0.6) this.say(this.line(LN.WIN), 2.8); }
+  checkpoint() { this.saveAlbum(); if (G.level.id === 10 || G.level.id === 11) { this.say(pick(['Continui così. Davvero.', 'Siamo fieri di lei. Ci imbarazza ammetterlo.', 'Numeretto valido. Nessun trucco.']), 2.8); return; } if (Math.random() < 0.6) this.say(this.line(LN.WIN), 2.8); }
 
   // ───────────── molestie continue ─────────────
   /** Dimenticarsi di essere odiati non è possibile: ogni pochi secondi succede qualcosa. */

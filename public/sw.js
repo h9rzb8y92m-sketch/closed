@@ -1,6 +1,6 @@
 // Service worker: gioco disponibile offline dopo la prima apertura.
 // Pagina: prima la rete (così gli aggiornamenti arrivano), poi la copia. File con hash: prima la copia.
-const CACHE = 'closed-v9';
+const CACHE = 'closed-v11';
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'])).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((n) => n !== CACHE).map((n) => caches.delete(n)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {

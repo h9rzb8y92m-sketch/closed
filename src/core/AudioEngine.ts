@@ -60,7 +60,7 @@ export class AudioEngine {
   static async bounce(name: string, sec: number, gain = 1) {
     const c = new OfflineAudioContext(2, Math.floor(44100 * sec), 44100) as unknown as AudioContext, e = new AudioEngine(); e.wire(c); for (const k of new Set(Object.keys(SONGS[name].drums))) { const b = await c.decodeAudioData(decodeURI64(SAMPLES[k])).catch(() => null); if (b) e.buf[k] = b; } e.offline = true; e.master.gain.value = 0.9 * gain; e.music(name); e.sched(sec); return (c as unknown as OfflineAudioContext).startRendering();
   }
-  private offline = false;
+  private offline = false; /** la musica corre: 1 = passo giusto */ rush = 1;
   apply() { if (!this.ctx) return; const s = G.save.d, t = this.ctx.currentTime; this.master.gain.setTargetAtTime(s.mute ? 0 : 0.9, t, 0.02); this.mus.gain.cancelScheduledValues(t); this.mus.gain.setTargetAtTime(s.noMusic ? 0 : (this.cur?.song.gain ?? 1) * 0.62, t, 0.05); }
 
   // ───────────── musica ─────────────
@@ -78,7 +78,7 @@ export class AudioEngine {
   /** Ovatta la musica (morte, menu) per un istante. */
   duck(sec = 0.35, k = 0.35) { if (!this.ctx || !this.cur || G.save.d.noMusic) return; const t = this.ctx.currentTime, g = this.cur.song.gain * 0.62; this.mus.gain.cancelScheduledValues(t); this.mus.gain.setTargetAtTime(g * k, t, 0.015); this.mus.gain.setTargetAtTime(g, t + sec, 0.12); }
   private sched(until = 0) {
-    const c = this.ctx, q = this.cur; if (!c || !q || (!until && c.state !== 'running')) return; const S = q.song, d16 = 60 / S.bpm / 4, R = (a: number) => (Math.random() * 2 - 1) * a; if (!until && this.next < c.currentTime - 0.3) this.next = c.currentTime + 0.05;
+    const c = this.ctx, q = this.cur; if (!c || !q || (!until && c.state !== 'running')) return; const S = q.song, d16 = 60 / (S.bpm * this.rush) / 4, R = (a: number) => (Math.random() * 2 - 1) * a; if (!until && this.next < c.currentTime - 0.3) this.next = c.currentTime + 0.05;
     while (this.next < (until || c.currentTime + 0.16)) {
       const st = this.step, i = st % q.len, bar = Math.floor(i / S.steps), k = i % S.steps, t = this.next + (S.swing && k % 4 === 2 ? S.swing * d16 * 2 : 0), ch = chord(S.chords[bar]), tr = S.tr ?? 0;
       // batteria morbida: colpi mai identici, rullante appena in ritardo, la cassa fa respirare gli accordi
@@ -163,6 +163,16 @@ export class AudioEngine {
       case 'snap': S('clap', 0.9, 0.8); S('wood1', 0.6, 0.8); break; case 'rumble': S('timproll', 0.4, 0.8); this.noise(0.7, 130, 80, 0.8, 0.4 * v, 0, 'lowpass'); break;
       case 'roll': this.noise(0.2, 160, 90, 0.8, 0.2 * v, 0, 'lowpass', 0.05); break; case 'fwip': this.noise(0.12, 1500, 4200, 1.8, 0.24 * v, 0, 'bandpass', 0.02); break; case 'stick': S('d_rim', 0.9, 0.6); this.boing(260, 0.3, 0.13 * v); break;
       case 'throw': this.tone('triangle', 330, 820, 0.2, 0.14 * v); break; case 'punch': this.boing(150, 0.34, 0.24 * v); S('thud1', 0.6); break; case 'flame': S('flame', 0.8, 1.2); this.noise(0.4, 700, 260, 0.6, 0.2 * v, 0, 'bandpass', 0.06); break;
+      // gomma piena: schiocco, molla lunga che scende di tono e un fischietto finale
+      case 'pallone': this.noise(0.05, 1400, 300, 1.2, 0.5 * v); this.tone('sine', 150 * R, 72, 0.16, 0.6 * v); this.boing(250 * R, 0.62, 0.34 * v); this.tone('triangle', 900 * R, 1900, 0.34, 0.07 * v, 0.1); break;
+      case 'osso': S('d_woodblk', 0.5, (0.7 + Math.random() * 0.9)); this.noise(0.05, 380 * R, 150, 1, 0.3 * v); break;
+      case 'tonfo': S('thud2', 0.8, 0.85 * R); this.tone('sine', 120 * R, 46, 0.18, 0.55 * v); S('d_woodblk', 0.35, 0.6 * R); break;
+      case 'strillo': S('hurt', 0.2, 1.15 * R); this.tone('triangle', 620 * R, 1500 * R, 0.16, 0.08 * v); this.tone('triangle', 1500 * R, 420, 0.42, 0.09 * v, 0.16); break;
+      case 'rialza': this.tone('square', 210 * R, 330, 0.1, 0.045 * v); this.tone('square', 190 * R, 420, 0.13, 0.045 * v, 0.17); this.tone('sine', 1500, 2100, 0.08, 0.05 * v, 0.34); break;
+      case 'chomp': this.noise(0.09, 900, 200, 1.4, 0.5 * v); S('thud1', 0.6, 0.8); this.tone('sine', 180, 60, 0.2, 0.4 * v, 0.08); break;
+      case 'scratch': this.noise(0.09, 2600 + Math.random() * 1800, 1800, 3, 0.16 * v); break;
+      case 'scan': this.tone('sawtooth', 90, 160, 0.9, 0.05 * v); this.noise(0.9, 1200, 2600, 3, 0.12 * v); break;
+      case 'vento': this.noise(1.9, 260, 900, 0.7, 0.4 * v); this.noise(1.6, 900, 380, 1.6, 0.16 * v); break;
       case 'boing': this.boing(185 * R, 0.42, 0.26 * v); break; case 'ghost': this.tone('sine', 300, 430, 0.45, 0.13 * v, 0, 0.12); break; case 'whip': this.noise(0.11, 900, 5200, 2, 0.35 * v); S('knock', 0.6); break;
       case 'laser': this.tone('sawtooth', 1300, 380, 0.24, 0.08 * v); break; case 'fuse': S('sizzle', 1.1, 1.4); for (let i = 0; i < 5; i++) this.tone('square', 900 + i * 150, 900 + i * 150, 0.04, 0.045 * v, i * 0.12); break; case 'boom': S('boom', 0.85, 1.35); this.noise(0.45, 900, 70, 0.6, 0.7 * v, 0, 'lowpass'); break;
       case 'bell': for (const k of [0, 0.16]) { this.tone('sine', 1180, 1180, 0.3, 0.1 * v, k); this.tone('sine', 2960, 2960, 0.12, 0.05 * v, k); } break; case 'alert': this.tone('square', 620, 990, 0.09, 0.08 * v); this.tone('square', 990, 990, 0.13, 0.08 * v, 0.09); break;

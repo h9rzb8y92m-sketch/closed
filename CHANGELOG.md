@@ -2,6 +2,31 @@
 
 La versione in uso si legge in piccolo nella schermata iniziale, in basso a destra. Per cambiarla: `src/version.ts` e `package.json`.
 
+## 4.0 — 23/12/2026
+
+**Gioco nuovo**
+
+- **Sei ammezzati**, uno fra un reparto e l'altro, ognuno con un modo di giocare diverso: l'Ufficio Reclami, la Rampa carrelli, i Materassi di notte, l'Appartamento tipo, Il manuale, L'ascensore.
+- **Otto cunicoli e otto zone fuori strada.** Non li indica nessuno: si trovano solo esplorando.
+- **Otto commissioni** da clienti smarriti e **quattro minigiochi**.
+- **Tessera del cliente curioso:** 28 timbri e un cappello per chi li prende tutti. Si consulta nel menu, scheda Segreti.
+- **Modalità INSANE**, con una partita sua: cadute da burattino senza fili, palloni che lanciano via, equilibrio precario, resi che restano per terra e ci si inciampa, regole che cambiano senza preavviso.
+
+**Caricamento e prestazioni**
+
+- **Schermate di caricamento** all'avvio e prima di ogni reparto: preparano tutto in anticipo, così durante il gioco il dispositivo ha meno lavoro.
+- **Il gioco misura il dispositivo** e sceglie da solo risoluzione, ombre e fotogrammi al secondo; il tempo di attesa si adatta.
+
+**Suono**
+
+- **Un tema per il prologo** e uno per il buio che lo chiude, diversi da quelli dei reparti. Sei brani nuovi per gli ammezzati e nove effetti per la modalità INSANE.
+
+**Difetti corretti**
+
+- **Pavimenti fermi anche in movimento.** Il tremolio misurato nel reparto della piscina è sceso a un terzo: trame più stabili in lontananza, bordi delle ombre che non camminano con la camera, aperture nelle pareti con un taglio netto al posto della retinatura.
+- **Piscina:** le piattaforme affondano molto più lentamente e dopo un reso sono sempre visibili. Prima restavano solide ma invisibili.
+- Cadute lunghe: non si attraversa più il pavimento quando si arriva molto veloci.
+
 ## 3.1 — 23/12/2026
 
 **Difetti corretti**

@@ -13,9 +13,10 @@ import type { Regia } from './Regia';
 import type { Haptics } from './Haptics';
 import type { Gnuffo } from '../entities/Gnuffo';
 import type { Wits } from './Wits';
+import type { Insane } from './Insane';
 
 export interface Ctx {
   game: Game; input: InputManager; audio: AudioEngine; save: SaveManager; cam: CameraController;
-  fx: ParticleSystem; player: Player; level: Level; hud: HUD; dev: DevMode; regia: Regia; haptics: Haptics; gnuffo: Gnuffo; wits: Wits;
+  fx: ParticleSystem; player: Player; level: Level; hud: HUD; dev: DevMode; regia: Regia; haptics: Haptics; gnuffo: Gnuffo; wits: Wits; insane: Insane;
 }
 export const G = {} as Ctx;

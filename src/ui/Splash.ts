@@ -19,10 +19,10 @@ function sound(): (() => void) | null {
 }
 
 /** Mostra il marchio; `prepare` parte quando l'animazione è ferma, così non la fa scattare. Un tocco dopo un attimo la salta. */
-export async function splash(prepare: () => Promise<void>) {
+export async function splash(prepare: () => Promise<void>, before: () => void) {
   const e = document.getElementById('orenso')!, wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms)); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); e.classList.add('in', 'go'); const t0 = performance.now(), hush = sound(); let fast = false;
   const skip = new Promise<void>((r) => { const f = () => { if (performance.now() - t0 < MIN) return; fast = true; e.removeEventListener('pointerdown', f); removeEventListener('keydown', f, true); r(); }; e.addEventListener('pointerdown', f); addEventListener('keydown', f, true); setTimeout(() => { removeEventListener('keydown', f, true); r(); }, IN + HOLD - 200); });
-  await skip; await prepare(); if (!fast) await wait(Math.max(0, IN + HOLD - (performance.now() - t0))); hush?.(); e.classList.toggle('fast', fast); e.classList.add('out'); setTimeout(() => e.remove(), (fast ? FAST : OUT) + 80);
+  await skip; await prepare(); before(); if (!fast) await wait(Math.max(0, IN + HOLD - (performance.now() - t0))); hush?.(); e.classList.toggle('fast', fast); e.classList.add('out'); setTimeout(() => e.remove(), (fast ? FAST : OUT) + 80);
 }
 /** Senza marchio: collaudo automatico, o chi ha appena ricaricato la pagina. */
 export const noSplash = () => document.getElementById('orenso')?.remove();

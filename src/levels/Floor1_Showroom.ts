@@ -1,4 +1,5 @@
 // REPARTO 1 — Piano 5, Soggiorni e Camere. Un giro completo del piano: si sale, si attraversa un ponte, si scende, si esce. (Non si esce.)
+import { extras } from './Extras';
 import * as THREE from 'three';
 import { Kit, C, F, G } from './Kit';
 import { rand } from '../core/util';
@@ -58,7 +59,7 @@ export function floor1() {
   for (const [r, k, y, o] of [[[-5.4, -4, 5.4, 4], 'living', 0, { wall: 0.5, mid: 0.2, live: 0 }], [[-7, -13, 20, -7.3], 'living', 1.5, { wall: 0.75, mid: 0.25, live: 0 }], [[20.3, -19, 35, -4.6], 'living', 1.5, { wall: 0.9, mid: 0.35, live: 0.12 }], [[22, -37, 38, -23.6], 'bed', 3.5, { wall: 0.95, mid: 0.8, live: 0.32 }], [[-15, -37, 4.7, -23.6], 'bath', 3.5, { wall: 0.95, mid: 0.8, live: 0.16 }], [[-17, -16, -7.4, 4.6], 'living', 0, { wall: 0.7, mid: 0.3, live: 0.4 }], [[-17, 5.2, 2, 18], 'dark', 0, { wall: 0.8, mid: 0.7, live: 0.35 }]] as [number[], never, number, object][]) b.lv(y).dress(r as never, { k, ...o });
   b.lv(0); b.route([0, 0.6], [2.5, -2], [2.5, -5.6], [2.5, -9.4], [5.4, -9.8, 'w0.3'], [6.6, -9.8, 'j'], [8.6, -9.6], [10.4, -9.2, 'w0.4'], [13, -8.9], [18.8, -9.2], [22, -9.8, 'w0.4'], [22, -15.6], [25, -17.4, 'w0.3'], [29.6, -17.2], [32.3, -17.4], [32.3, -21], [32.3, -24.6], [31, -28.4], [28.6, -30.6, 'w0.3'], [24.4, -30], [21.6, -30, 'w0.4'], [16.6, -29.8, 'w0.3'], [13, -29.8, 'w0.2'], [6.6, -30], [3.6, -30, 'w0.4'], [-0.4, -28.2], [-3.2, -29.8, 'w0.5'], [-6.4, -30], [-8.6, -28.4], [-9.8, -25], [-9.8, -19], [-9.8, -15.2], [-11.4, -12.8], [-13.4, -9.4, 'w0.3'], [-13, -5.4, 'w0.3'], [-12.6, -1.6], [-14.1, 2.4], [-14.1, 6.2], [-14.6, 9.4, 'w0.3'], [-11.8, 12.4, 'w0.3'], [-7.6, 11.4, 'w0.3'], [-3.4, 11.2, 'w0.2'], [1, 12], [4, 12.2], [8, 12], [15.4, 12, 'u'], [19.8, 12], [24, 12], [30, 12], [36, 12]);
   const u = b.L.route.findIndex((q) => q[2] === 'u'); b.L.botWait[u] = house.down; b.lv(3.5); b.L.gn.meet = b.P(29.8, -28.6); b.keep(29.8, -28.6); b.lv(0); b.L.gn.die = b.R([-10, 9, -2.8, 13.4]); b.L.gn.tomb = b.P(-3.4, 15.2); b.keep(-3.4, 15.2, 1.4);
-  return b.finish();
+  extras(b, 1); return b.finish();
 }
 
 /** Parcheggio di cartone: cielo stampato, stelle stampate, libertà stampata. */

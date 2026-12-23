@@ -42,15 +42,15 @@ function set() {
 }
 
 /** Recita il prologo (dopo aver smontato la scena precedente con `strike`) e chiama `done` a schermo coperto. Si può saltare dopo mezzo secondo. */
-export function playIntro(strike: () => void, level: (L: Level) => void, done: () => void) {
+export function playIntro(strike: () => void, level: (L: Level) => void, done: () => void | Promise<void>): () => void {
   strike(); const S = set(), L = S.L, P = G.player; level(L); let over = false;
   const ui = el('div', 'cine', `<i></i><i></i><p></p><button>${T('Salta')}${ICON.skip}</button><div class="logo">CLOSED!</div>`), cap = ui.querySelector('p')!; $('ui').append(ui);
   const say = (t: string, voice = false) => { cap.classList.remove('in'); cap.classList.toggle('voice', voice); cap.textContent = T(t); void cap.offsetWidth; cap.classList.add('in'); if (voice) G.audio.sfx('bell'); };
   const end = (logo: boolean) => {
     if (over) return; over = true; if (!logo) G.wits.skipped = true; removeEventListener('keydown', key, true); ui.classList.add('fin'); if (logo) { ui.classList.add('slam'); G.audio.sfx('slam'); G.audio.sfx('laugh'); G.haptics.play('squash'); }
-    setTimeout(() => { G.cam.cine = null; P.speedMul = 1; done(); ui.classList.add('out'); setTimeout(() => ui.remove(), 420); }, logo ? 1250 : 160);
+    setTimeout(() => { G.cam.cine = null; P.speedMul = 1; void Promise.resolve(done()).then(() => { ui.classList.add('out'); setTimeout(() => ui.remove(), 420); }); }, logo ? 1250 : 160);
   };
-  const t0 = performance.now(), key = (e: KeyboardEvent) => { if ([' ', 'Enter', 'Escape'].includes(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); if (performance.now() - t0 > 500) end(false); } }; addEventListener('keydown', key, true); tap(ui.querySelector('button')!, () => end(false));
+  let t0 = performance.now(); const key = (e: KeyboardEvent) => { if ([' ', 'Enter', 'Escape'].includes(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); if (performance.now() - t0 > 500) end(false); } }; addEventListener('keydown', key, true); tap(ui.querySelector('button')!, () => end(false));
   // ── macchina da presa e attori, un passo alla volta ──
   const cam = { p: new THREE.Vector3(), l: new THREE.Vector3(), fov: 40 }; let A: View = [0, 0, 0, 0, 0, 0, 40], B = A, ct = 0, cd = 1; const shot = (a: View, z: View, d: number) => { A = a; B = z; ct = 0; cd = d; look(); G.cam.focus.copy(cam.l); }; G.cam.cine = cam;
   const look = () => { const k = smooth(clamp(ct / cd, 0, 1)), v = A.map((q, i) => lerp(q, B[i], k)); cam.p.set(v[0], v[1], v[2]); cam.l.set(v[3], v[4], v[5]); cam.fov = v[6]; };
@@ -63,7 +63,7 @@ export function playIntro(strike: () => void, level: (L: Level) => void, done: (
   });
   const go = (x: number, zz: number, a: number) => { P.place(x, 0.02, zz, a); P.state = 'lock'; P.auto = null; P.pose = 'run'; P.safe = 999; }, walk = (x: number, zz: number) => { const l = Math.hypot(x, zz); P.auto = { x: x / l, z: zz / l }; };
   P.hero.setHat(''); P.hero.setTool(null); P.speedMul = 0.6; G.game.theme(SERA); go(-7.6, 3.1, Math.PI / 2); shot([-2.6, 3.4, 15.5, -0.9, 2.3, 0, 42], [0.5, 2.5, 10.4, 0, 1.75, 0, 40], 3.6);
-  G.game.run(function* () {
+  return () => { t0 = performance.now(); G.audio.music('prologo'); G.game.run(function* () {
     // 1. fuori, sera
     say('Ore 19:40. Ti serviva solo una lampadina.'); walk(1, -0.12); yield () => P.pos.x > -2.2; G.audio.sfx('door'); for (let i = 0; i < 16; i++) { open += 1 / 16; if (P.pos.x > -0.35) walk(0.1, -1); yield 0; } yield () => { if (P.pos.x > -0.35) walk(0.05, -1); return P.pos.z < -1.2; };
     // 2. dentro, il divano
@@ -72,8 +72,8 @@ export function playIntro(strike: () => void, level: (L: Level) => void, done: (
     // 3. fuori, l'orario di chiusura
     G.game.theme(NOTTE); S.inside.visible = false; open = 0; shot([1.5, 2.2, 6.4, 0, 2.5, 0, 38], [0.5, 2.5, 4.9, 0, 2.75, 0, 34], 2.4); say('Ore 21:00. Il negozio chiude. Tu no.'); yield 0.35; for (const i of [0, 3, 1, 2]) { S.glass[i].visible = false; G.audio.sfx('clack'); yield 0.12; } shutK = 0.05; G.audio.sfx('gate'); yield 0.36; G.audio.sfx('slam'); G.cam.shake(0.5); yield 0.1; flip = 0; G.audio.sfx('whip'); yield 0.4; G.audio.sfx('bonk'); G.audio.music(null); yield 0.95;
     // 4. dentro, al buio
-    G.game.theme(BUIO); G.audio.sfx('tapestop'); G.audio.sfx('dark'); P.pos.set(0.15, 0.5, ZI - 1.14); P.prev.copy(P.pos); shot([0.4, 3.2, ZI + 7.6, 0, 1.1, ZI - 1.4, 42], [0, 1.5, ZI + 3.9, 0, 0.95, ZI - 1.1, 38], 4.4); yield 0.45; say('Attenzione: in negozio è rimasto un cliente.', true); for (const i of [1, 4, 2, 5, 3, 6, 10, 9, 7, 8]) { wake(S.foes[i]); yield 0.17; } yield 0.45; say('Finalmente.', true); for (let i = 0; i < 2; i++) { for (const f of S.foes) if (f !== S.sofa) f.hop = 1; yield 0.26; G.audio.sfx('thud'); G.cam.shake(0.22); yield 0.24; }
+    G.game.theme(BUIO); G.audio.sfx('tapestop'); G.audio.sfx('dark'); G.audio.music('buio'); P.pos.set(0.15, 0.5, ZI - 1.14); P.prev.copy(P.pos); shot([0.4, 3.2, ZI + 7.6, 0, 1.1, ZI - 1.4, 42], [0, 1.5, ZI + 3.9, 0, 0.95, ZI - 1.1, 38], 4.4); yield 0.45; say('Attenzione: in negozio è rimasto un cliente.', true); for (const i of [1, 4, 2, 5, 3, 6, 10, 9, 7, 8]) { wake(S.foes[i]); yield 0.17; } yield 0.45; say('Finalmente.', true); for (let i = 0; i < 2; i++) { for (const f of S.foes) if (f !== S.sofa) f.hop = 1; yield 0.26; G.audio.sfx('thud'); G.cam.shake(0.22); yield 0.24; }
     // 5. anche il divano
-    z = -1; G.audio.sfx('growl'); S.sofa.t = 0; yield 0.75; S.sofa.root.scale.y = 1.25; G.audio.sfx('launch'); P.pose = 'tumble'; P.onGround = false; P.vel.y = 6.4; for (let i = 0; i < 26; i++) { P.vel.z = 8.4; P.vel.x = -0.5; S.sofa.root.scale.y = 1 + 0.25 * Math.max(0, 1 - i / 14); yield 0; } end(true);
-  }, true);
+    z = -1; G.audio.sfx('growl'); S.sofa.t = 0; yield 0.75; G.audio.music(null); S.sofa.root.scale.y = 1.25; G.audio.sfx('launch'); P.pose = 'tumble'; P.onGround = false; P.vel.y = 6.4; for (let i = 0; i < 26; i++) { P.vel.z = 8.4; P.vel.x = -0.5; S.sofa.root.scale.y = 1 + 0.25 * Math.max(0, 1 - i / 14); yield 0; } end(true);
+  }, true); };
 }

@@ -1,6 +1,6 @@
 # CLOSED! – Fuga dall'Iperarredo
 
-Gioco 3D low-poly per telefono, versione 3.1.0: ti addormenti su un divano in esposizione, il megastore ha chiuso e i mobili ti odiano. Otto reparti su più livelli che cambiano a ogni morte, una Direzione che commenta ogni figuraccia, un boss montato con gli arredi che ti hanno ucciso di più e una svendita finale. In italiano e in inglese.
+Gioco 3D low-poly per telefono, versione 4.0.0: ti addormenti su un divano in esposizione, il megastore ha chiuso e i mobili ti odiano. Otto reparti su più livelli che cambiano a ogni morte, sei ammezzati in cui il gioco diventa un altro gioco, cunicoli e stanze da scovare, otto commissioni, quattro minigiochi, una modalità INSANE, una Direzione che commenta ogni figuraccia, un boss montato con gli arredi che ti hanno ucciso di più e una svendita finale. In italiano e in inglese.
 
 Three.js, TypeScript, Vite. Nessun modello o texture esterna: ogni mobile e ogni materiale (legno, stoffa, mattoni, moquette) è costruito dal codice. La musica è sintetizzata in tempo reale, gli effetti mescolano sintesi e campioni.
 
@@ -138,7 +138,7 @@ In basso a sinistra ci sono reparto, numeretto e coordinate; in alto compare il 
 
 ## Passaggi segreti (soluzioni)
 
-Uno per reparto, ognuno con una regola diversa. Dentro c'è una vite d'oro; con otto viti compare il **Reparto 0**, che porta al finale vero. Nel gioco gli indizi sono in Menu → **Viti**.
+Uno per reparto, ognuno con una regola diversa. Dentro c'è una vite d'oro; con otto viti compare il **Reparto 0**, che porta al finale vero. Nel gioco gli indizi sono in Menu → **Segreti**.
 
 | Reparto | Dove | Come si apre |
 |---|---|---|
@@ -152,6 +152,40 @@ Uno per reparto, ognuno con una regola diversa. Dentro c'è una vite d'oro; con 
 | 8 | open space, porta rosa | mettere in pausa davanti alla porta, poi riprendere |
 
 Altri due segreti stanno nella schermata iniziale: bussare più volte sull'insegna, e il codice ↑ ↑ ↓ ↓ ← → ← → B A (sul telefono: le stesse strisciate col dito, poi due tocchi). Le stanze sono in `src/levels/Secrets.ts`, il Reparto 0 in `src/levels/Floor0_Kind.ts`.
+
+### Cunicoli, zone fuori strada, commissioni e minigiochi
+
+Non sono segnalati e non servono per finire. Contano per la **Tessera del cliente curioso** (28 timbri, premio un cappello).
+
+- **Cunicoli** (8): in ogni reparto due punti ai piedi di una parete sbuffano polvere. Si entra strisciando da uno e si esce dall'altro; il timbro sta a metà strada.
+- **Zone fuori strada** (8): un terzo punto per reparto, stesso segnale, porta a una stanza sola. Nei reparti 3, 6 e 7 dentro c'è un minigioco.
+- **Commissioni** (8): le danno i clienti con un punto interrogativo sopra la testa.
+- **Minigiochi** (4): montaggio rapido (reparto 1), schiaccia il comodino (3), le tre scatole (6), bowling dei nani (7). Alla terza mano delle tre scatole la pallina è sotto il cappello del nano; al bowling i birilli si scansano dalla palla, non dal cliente che ci corre addosso.
+
+Le coordinate di ogni ingresso sono in `src/levels/Extras.ts`; il codice è in `src/levels/Explore.ts`, `Minis.ts`, `Quests.ts`.
+
+## Ammezzati
+
+Uno fra un reparto e l'altro, ognuno con regole sue. `src/levels/index.ts` decide l'ordine (`ORDER`).
+
+| N. | Nome | Che cosa cambia |
+|---|---|---|
+| 21 | Ufficio Reclami | code, numeretti, moduli, timbri che appiattiscono |
+| 22 | Rampa carrelli | discesa in carrello, si sterza e si salta |
+| 23 | Materassi, di notte | silenzio: si cammina in punta di piedi |
+| 24 | Appartamento tipo | sempre la stessa stanza, finché qualcosa non torna |
+| 25 | Il manuale | due dimensioni, dentro le istruzioni di montaggio |
+| 26 | L'ascensore | una cabina, sette fermate |
+
+Ogni ammezzato contiene il suo autopilota (`L.pilot`): `node tools/pilota.mjs 22` lo gioca e misura tempo e morti; `INSANE=1` davanti per l'altra modalità.
+
+## Modalità INSANE
+
+Dalla schermata iniziale, con una partita salvata a parte. Ogni urto è una caduta scomposta, i palloni sono flipper, stare in piedi richiede equilibrio, i corpi restano per terra, un numeretto su due è esaurito e ogni tanto la Direzione cambia una regola. Dopo dodici resi nello stesso tratto i numeretti vengono riforniti (`MERCY` in `src/entities/Interactables.ts`). Regole e frequenze in `src/core/Insane.ts`, il corpo a molle in `src/entities/Ragdoll.ts`.
+
+## Caricamento
+
+Prima del titolo e prima di ogni reparto il gioco prepara materiali, forme e texture dietro la serranda, poi misura quanto corre il dispositivo e sceglie da solo risoluzione, ombre e frequenza (`src/core/Prep.ts`). Dura quanto serve: sui dispositivi veloci un paio di secondi, sui lenti di più. Il foglio di montaggio è in `src/ui/Loading.ts`.
 
 ## Ritmo e ampiezza dei reparti
 
@@ -179,6 +213,14 @@ Altri due segreti stanno nella schermata iniziale: bussare più volte sull'inseg
 | `node tools/trappole.mjs` | controlla che ogni trappola colpisca davvero |
 | `node tools/ingombri.mjs` | mobili compenetrati, a mezz'aria o dentro i muri |
 | `node tools/segreti.mjs` / `zero.mjs` | apre gli otto passaggi, attraversa il Reparto 0 fino al finale vero |
+| `node tools/esplora.mjs` / `favori.mjs` | attraversa cunicoli e zone nascoste; svolge commissioni e minigiochi |
+| `node tools/pilota.mjs 21` | fa giocare un ammezzato all'autopilota |
+| `node tools/insane.mjs` | cadute, palloni ed eventi della modalità INSANE |
+| `node tools/ritorno.mjs all` | dopo una morte ogni trappola dev'essere tornata al suo posto, visibile |
+| `node tools/tremolio.mjs` | misura lo sfarfallio dei pavimenti con la camera in movimento |
+| `node tools/carica.mjs` | schermate di caricamento, dall'avvio al secondo reparto |
+| `node tools/volo.mjs` / `ripeti.mjs` | in INSANE lancia il cliente ovunque e controlla dove atterra; trova i suoni che partono a raffica |
+| `node tools/trailer.mjs prova` / `gira` / `suono` / `monta` | rifà il trailer dal gioco vero; il copione è in `tools/trailer-scene.mjs` (serve ffmpeg) |
 | `node tools/fluido.mjs 120 1` | fluidità su uno schermo a 120 Hz |
 | `node tools/vibra.mjs` | simula cinque dispositivi e mostra che cosa vibrerebbe |
 | `node tools/primo.mjs 1` | un giocatore alle prime armi, che non schiva nulla: quante volte arriva al numeretto dopo |

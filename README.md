@@ -1,6 +1,6 @@
 # CLOSED! – Fuga dall'Iperarredo
 
-Gioco 3D low-poly per telefono, versione 4.1.0: ti addormenti su un divano in esposizione, il megastore ha chiuso e i mobili ti odiano. Otto reparti su più livelli che cambiano a ogni morte, sei ammezzati in cui il gioco diventa un altro gioco, cunicoli e stanze da scovare, otto commissioni, quattro minigiochi, una modalità INSANE, una Direzione che commenta ogni figuraccia, un boss montato con gli arredi che ti hanno ucciso di più e una svendita finale. In italiano e in inglese.
+Gioco 3D low-poly per telefono, versione 4.2.0: ti addormenti su un divano in esposizione, il megastore ha chiuso e i mobili ti odiano. Otto reparti su più livelli che cambiano a ogni morte, sei ammezzati in cui il gioco diventa un altro gioco, cunicoli e stanze da scovare, otto commissioni, quattro minigiochi, una modalità INSANE, una Direzione che commenta ogni figuraccia, un boss montato con gli arredi che ti hanno ucciso di più e una svendita finale. In italiano e in inglese.
 
 Three.js, TypeScript, Vite. Nessun modello o texture esterna: ogni mobile e ogni materiale (legno, stoffa, mattoni, moquette) è costruito dal codice. La musica è sintetizzata in tempo reale, gli effetti mescolano sintesi e campioni.
 
@@ -57,7 +57,7 @@ Apri l'indirizzo che compare (di solito `http://localhost:5173`).
 - *La pagina non si apre*: controlla il Wi-Fi, spegni eventuali VPN, verifica che il firewall non blocchi Node. Il numero dopo i due punti deve essere 4173.
 - *120 Hz*: il gioco segue da solo la frequenza dello schermo (90, 120, 144, 165, 240). In *Pausa e audio* la riga «Fotogrammi al secondo» dice quanti ne disegna. Su iPhone e iPad con ProMotion Safari tiene le pagine web a 60 Hz: il gioco aggira il limite con la «Modalità 120 Hz», già attiva. Se resta a 60, l'interruttore vero è in Impostazioni → App → Safari → Avanzate → Feature Flags → *Prefer Page Rendering Updates near 60fps*, da spegnere. Con il Risparmio energetico acceso iOS non supera comunque i 60.
 - *Nessun suono su iPhone*: togli la modalità silenziosa. Safari azzera l'audio delle pagine web quando l'interruttore è su muto.
-- *Va a scatti*: Menu (gruccia) → Opzioni → grafica leggera. Il gioco abbassa comunque da solo la risoluzione se il telefono fatica.
+- *Va a scatti*: Menu (gruccia) → Pausa e audio → *Dettagli grafici*. Di norma è su «Automatici»: il gioco passa da solo a quelli ridotti se il dispositivo non regge 60 fotogrammi al secondo. Si possono anche fissare «Completi» o «Ridotti».
 - *Non vibra*: vedi il capitolo Vibrazione qui sotto.
 - *Mentre modifichi il codice*: usa `npm run dev`, che pubblica anche lui sulla rete e ricarica la pagina a ogni salvataggio.
 
@@ -193,6 +193,12 @@ Dalla schermata iniziale, con una partita salvata a parte. Gli ostacoli sono que
 - **Presa che si allenta:** dopo una ventina di resi nello stesso tratto il reparto torna a velocità normale.
 
 Gli ammezzati tengono i loro tempi. I valori stanno in `src/core/Insane.ts`, `Regia.cast` e `Kit.mad`.
+
+## Dettagli ridotti
+
+`src/core/Detail.ts` decide se il dispositivo regge la grafica piena. Lo fa al caricamento, se un fotogramma costa più di 6,5 ms (`Prep.ts`), e in partita, se si scende sotto i 53 fotogrammi al secondo o se uno su sei arriva in ritardo (`Game.adapt`). Il verdetto resta nel dispositivo fino alla versione successiva.
+
+Con i dettagli ridotti si gioca a 60 fotogrammi al secondo, con risoluzione fino a 1,5×, texture senza rilievo, ombre a un campione ridisegnate un fotogramma sì e uno no, niente coni di luce, metà delle particelle e sfondo più corto. Trappole, tempi e percorsi non cambiano. `node tools/dettagli.mjs foto` misura il risparmio e controlla le scelte automatiche.
 
 ## Caricamento
 

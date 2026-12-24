@@ -2,10 +2,10 @@ import { createRequire } from 'module';
 // Playwright serve solo al collaudo: npm i -D playwright && npx playwright install chromium
 let pw; try { pw = await import('playwright'); } catch { pw = createRequire('/opt/npm-tools/node_modules/')('playwright'); }
 export const chromium = pw.chromium ?? pw.default.chromium;
-export async function open({ w = 1280, h = 640, touch = false, url = 'http://localhost:5199/', dsf = 1, log = true, intro = false } = {}) {
+export async function open({ w = 1280, h = 640, touch = false, url = 'http://localhost:5199/', dsf = 1, log = true, intro = false, /** dettagli grafici: senza scheda video il gioco sceglierebbe sempre quelli ridotti */ det = 'alta' } = {}) {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
   const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, deviceScaleFactor: dsf, locale: 'it-IT' });
-  const p = await c.newPage(); p.errs = [];
+  const p = await c.newPage(); p.errs = []; await p.addInitScript((q) => { try { if (q && !localStorage.getItem('closed.dettagli')) localStorage.setItem('closed.dettagli', JSON.stringify({ choice: q })); } catch { /* niente */ } }, det);
   p.on('console', (m) => { if ((m.type() === 'error' || m.type() === 'warning') && !/GPU stall|GL Driver|AudioContext/.test(m.text())) { p.errs.push(m.text().slice(0, 400)); if (log) console.log('[' + m.type() + ']', m.text().slice(0, 400)); } }); p.on('pageerror', (e) => { p.errs.push(e.message); console.log('[ERR]', e.message, (e.stack || '').split('\n').slice(1, 4).join(' | ')); });
   await p.goto(url); await p.waitForFunction('window.__G && window.__G.level', null, { timeout: 60000 }); await p.evaluate((q) => { __G.game.noIntro = !q; }, intro); return { b, p };
 }

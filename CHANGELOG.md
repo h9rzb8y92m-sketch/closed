@@ -2,6 +2,13 @@
 
 La versione in uso si legge in piccolo nella schermata iniziale, in basso a destra. Per cambiarla: `src/version.ts` e `package.json`.
 
+## 4.2 — 24/12/2026
+
+- **Dettagli ridotti automatici:** il gioco misura il dispositivo al caricamento e lo tiene d'occhio in partita. Se non regge, toglie il rilievo dalle texture, i coni di luce e parte dello sfondo, alleggerisce le ombre, abbassa la risoluzione e punta a 60 fotogrammi regolari. Nel punto più pesante un fotogramma costa meno della metà.
+- **Il verdetto si ricorda:** prima ogni reparto ripartiva dalla qualità massima e la riabbassava a scatti.
+- **Scelta a mano** nel menu, scheda Pausa e audio: *Dettagli grafici* automatici, completi o ridotti. Sostituisce «Grafica leggera».
+- Chi ha uno schermo a 120 Hz ma non li regge si ferma a 60 regolari.
+
 ## 4.1 — 24/12/2026
 
 **INSANE rifatta**

@@ -32,7 +32,7 @@ export class DevMode {
   }
   disable() {
     if (!this.on) return; const back = () => {
-      const { lang, mute, noMusic, vib, lowfx } = G.save.d; G.save.d = Object.assign(this.real!, { lang, mute, noMusic, vib, lowfx }); this.real = null; G.save.frozen = false; this.on = false; this.names = false; this.nameBtn.classList.remove('on'); this.setView(0); this.box.hidden = true; document.body.classList.remove('is-dev'); G.save.write();
+      const { lang, mute, noMusic, vib } = G.save.d; G.save.d = Object.assign(this.real!, { lang, mute, noMusic, vib }); this.real = null; G.save.frozen = false; this.on = false; this.names = false; this.nameBtn.classList.remove('on'); this.setView(0); this.box.hidden = true; document.body.classList.remove('is-dev'); G.save.write();
     };
     if (G.game.state === 'title') { back(); G.game.title(); } else { G.player.state = 'lock'; G.game.toTitle(back); }
   }

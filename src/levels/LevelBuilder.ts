@@ -56,7 +56,7 @@ export class Level {
   private lim = new Map<number, Solid[]>();
   /** Confine invisibile: ferma solo il giocatore, dalle fondamenta al soffitto. Sta dove si vede il negozio ma non c'è un pavimento vero. */
   addLimit(x0: number, z0: number, x1: number, z1: number, y0 = -99, y1 = 99) { const s: Solid = { x0, z0, x1, z1, y0, y1, on: true, tag: 'limit' }; for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) for (let j = Math.floor(z0 / CELL); j <= Math.floor(z1 / CELL); j++) { const k = this.key(i, j); let a = this.lim.get(k); if (!a) this.lim.set(k, (a = [])); a.push(s); } this.limits.push(s); }
-  limits: Solid[] = [];
+  limits: Solid[] = []; /** coni di luce nell'aria, spenti con i dettagli ridotti */ veil: THREE.Object3D | null = null;
   nearLimit(x: number, z: number, r: number, f: (s: Solid) => void) { const i0 = Math.floor((x - r) / CELL), i1 = Math.floor((x + r) / CELL), j0 = Math.floor((z - r) / CELL), j1 = Math.floor((z + r) / CELL); for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (const s of this.lim.get(this.key(i, j)) ?? []) if (s.on) f(s); }
   private gS: Solid | null = null;
   /** Quota del pavimento più alto sotto `yMax` (o -Infinity). */

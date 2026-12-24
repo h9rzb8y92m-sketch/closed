@@ -4,6 +4,7 @@ import { Pad } from './Pad';
 import { Smooth } from './Smooth';
 import { viti } from '../levels/Secrets';
 import { titleEggs } from '../ui/Eggs';
+import { detail } from './Detail';
 import { onFit, view } from './Screen';
 import { turbo } from './Turbo';
 import * as THREE from 'three';
@@ -40,7 +41,7 @@ export type Script = Generator<number | (() => boolean), void, void>;
 
 export class Game {
   state: 'boot' | 'title' | 'play' = 'boot';
-  scene = new THREE.Scene(); renderer: THREE.WebGLRenderer; prep = new Prep(); loading = new Loading(); /** saracinesca abbassata: niente simulazione, si prepara il reparto */ prepping = false; get sunTarget() { return this.sun.target; } /** densità massima utile su questo schermo */ get maxPr() { return Math.min(devicePixelRatio || 1, G.save.d.lowfx ? 1.1 : PC ? 3 : 2); } /** quanti giri di schermo per ogni fotogramma disegnato */ private skip = 1; private turn = 0; private hemi = new THREE.HemisphereLight(0xffffff, 0xb0a090, 1.7); private sun = new THREE.DirectionalLight(0xffffff, 2.2); private lamp = new THREE.PointLight(0xffe2b0, 0, 15, 1.2);
+  scene = new THREE.Scene(); renderer: THREE.WebGLRenderer; prep = new Prep(); loading = new Loading(); /** saracinesca abbassata: niente simulazione, si prepara il reparto */ prepping = false; get sunTarget() { return this.sun.target; } /** densità massima utile su questo schermo */ get maxPr() { return Math.min(devicePixelRatio || 1, detail.low ? 1.5 : PC ? 3 : 2); } /** quanti giri di schermo per ogni fotogramma disegnato */ private skip = 1; private turn = 0; private hemi = new THREE.HemisphereLight(0xffffff, 0xb0a090, 1.7); private sun = new THREE.DirectionalLight(0xffffff, 2.2); private lamp = new THREE.PointLight(0xffe2b0, 0, 15, 1.2);
   private acc = 0; private last = 0; private stop = 0; private scripts: { g: Script; w: number | (() => boolean); keep: boolean }[] = []; private uis: (() => void)[] = []; private cur: Item | null = null;
   private slow = 0; private fpsT = 0; private fpsN = 0; private pr = 1; private saveT = 0; /** resi di fila nello stesso tratto */ stuck = 0; private foundM: THREE.Mesh | null = null; focus: THREE.Vector3 | null = null; private pad = new Pad(); private smooth = new Smooth(); /** il mondo si sta muovendo: né pausa né fermo-immagine */ private live = false; private byFrame = false; /** fotogrammi al secondo misurati e frequenza dello schermo */ fps = 60; private hz = 60; private top = 360; private gaps: number[] = []; private fps0 = 0; private pr0 = 1; private every = 1 / 60; private lastT = 0; private sunOff = new THREE.Vector3(-8, 17, 7); private sun0 = 2; private sunB = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 1)]; private busy = false; private fading = false; private fog: THREE.Fog | null = null; private hemi0 = 1;
   /** disattiva suoni e rendering durante il collaudo automatico */ silent = false; frozen = false; noIntro = false; deathsHere = 0; ending = false;
@@ -56,8 +57,12 @@ export class Game {
   }
   // ───────────── resa ─────────────
   /** Applica la taratura scelta per questo dispositivo (vedi Prep). */
-  refit() { const t = this.prep.tune, m = this.maxPr; this.pr = this.pr0 = t ? Math.min(m, t.pr) : m; if (t) { this.shEvery = t.sh; this.top = this.hz = t.hz; this.fps0 = this.slow = 0; turbo.rest = t.hz <= 65; } this.gaps.length = 0; this.fpsT = this.fpsN = 0; this.last = 0; this.renderer.setPixelRatio(this.pr); this.resize(); }
-  quality() { const lo = G.save.d.lowfx; this.pr = this.pr0 = Math.min(this.maxPr, this.prep.tune?.pr ?? 9); G.fx.mul = lo ? 0.5 : 1; this.renderer.setPixelRatio(this.pr); const sz = lo ? 512 : PC ? 2048 : 1024; if (this.sun.shadow.mapSize.x !== sz) { this.sun.shadow.mapSize.set(sz, sz); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; } this.resize(); }
+  refit() { const t = this.prep.tune, m = this.maxPr; this.pr = this.pr0 = t ? Math.min(m, t.pr) : m; if (t) { this.shEvery = t.sh; this.top = this.hz = Math.min(t.hz, detail.cap); this.fps0 = this.slow = 0; turbo.rest = this.top <= 65; } this.gaps.length = 0; this.fpsT = this.fpsN = 0; this.last = 0; this.renderer.setPixelRatio(this.pr); this.resize(); }
+  /** Dettagli cambiati a mano o dal dispositivo in affanno: valori prudenti subito, misura vera al prossimo caricamento. */
+  retune() { const m = this.maxPr; this.prep.tune = detail.low ? { pr: Math.min(m, 1.35), hz: 60, sh: 2 } : { pr: m, hz: Math.min(detail.cap, Math.max(60, this.hz)), sh: 1 }; this.quality(); this.refit(); }
+  quality() { const lo = detail.low; this.pr = this.pr0 = Math.min(this.maxPr, this.prep.tune?.pr ?? 9); G.fx.mul = lo ? 0.5 : 1; this.renderer.setPixelRatio(this.pr); this.sun.shadow.radius = lo ? 0 : 1; this.veils(); const sz = PC && !lo ? 2048 : 1024; if (this.sun.shadow.mapSize.x !== sz) { this.sun.shadow.mapSize.set(sz, sz); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; } this.resize(); }
+  /** Coni di luce nell'aria: belli, ma coprono mezzo schermo di trasparenze. */
+  private veils() { const o = G.level?.veil; if (o) o.visible = !detail.low; G.cam.short = detail.low; }
   private resize() { const { w, h } = view; this.renderer.setSize(w, h, false); G.cam.resize(w, h); }
   /** Telefono girato in verticale: tutto fermo, silenzio compreso, finché non torna in orizzontale. */
   turned(on: boolean) { G.input.release(); this.last = 0; const c = G.audio.ctx; if (on) void c?.suspend(); else { if (!document.hidden) void c?.resume(); if (this.state === 'play') { G.player.safe = Math.max(G.player.safe, 1); if (!this.inUI) G.wits.turned(); } } }
@@ -86,15 +91,18 @@ export class Game {
   /** ogni quanti fotogrammi si ridisegnano le ombre: 1 di norma, di più sui telefoni in affanno */ private shEvery = 1; private shN = 0;
 private adapt(dt: number) {
     if (this.uis.length) { this.fpsT = this.fpsN = this.gaps.length = 0; return; } // nei menu si va al passo della pagina: non conta
-    this.fpsT += dt; this.fpsN++; this.gaps.push(dt); if (this.fpsT < 1.5) return; const f = (this.fps = this.fpsN / this.fpsT); this.fpsT = this.fpsN = 0;
+    this.fpsT += dt; this.fpsN++; this.gaps.push(dt); if (this.fpsT < 1.5) return; const want = 1 / Math.min(this.top, this.hz, 120), late = this.gaps.filter((g) => g > want * 1.7).length / this.gaps.length; const f = (this.fps = this.fpsN / this.fpsT); this.fpsT = this.fpsN = 0;
     // gli intervalli più corti dicono la frequenza dello schermo anche quando la scheda video non le sta dietro
     const gap = this.gaps.sort((a, b) => a - b)[Math.floor(this.gaps.length * 0.2)]; this.gaps.length = 0; if (gap > 0.002) this.hz = Math.min(this.top, Math.max(this.hz, 1 / gap)); const set = (pr: number) => { this.pr = pr; this.renderer.setPixelRatio(pr); this.resize(); };
-    // l'obiettivo è la frequenza dello schermo, fino a 120
-    if (f < Math.min(this.hz, 120) * 0.8 && f > 5) this.slow++; else this.slow = Math.max(0, this.slow - 1); if (this.slow < 2) return; this.slow = 0;
+    // l'obiettivo è la frequenza dello schermo, fino a 120. Contano anche gli strappi: una media buona con un fotogramma su sei in ritardo si vede eccome
+    const aim = Math.min(this.hz, 120), low = f < aim * 0.8, jerky = late > 0.16 && (aim < 66 || f < aim * 0.9); if ((low || jerky) && f > 5) this.slow++; else this.slow = Math.max(0, this.slow - 1); if (this.slow < 2) return; this.slow = 0;
+    // non regge nemmeno i 60: via i dettagli che pesano, una volta per tutte
+    if ((f < Math.min(aim, 60) * 0.88 || (jerky && aim < 66)) && detail.drop()) { this.retune(); G.hud.say('Abbiamo tolto qualche dettaglio. Il suo dispositivo ringrazia.', 3); return; }
+    if (detail.low) { if (!low) return; if (this.pr > 0.86) set(Math.max(0.85, this.pr * 0.85)); else if (this.shEvery < 4) this.shEvery++; return; } if (!low && aim < 66) return;
     if (f < 50) { if (this.pr > 1) set(Math.max(1, this.pr * 0.8)); else if (this.shEvery < 3) this.shEvery++; return; }
     const lo = Math.max(1, this.pr0 * (turbo.on ? 0.8 : 0.68)); if (!this.fps0) this.fps0 = f;
     if (this.pr > lo + 0.02) set(Math.max(lo, this.pr * 0.85)); else if (this.shEvery < 2) this.shEvery = 2;
-    else { this.top = this.hz = f; const was = turbo.on; if (was) turbo.stop(); if (was || f < this.fps0 * 1.15) { this.shEvery = 1; set(this.pr0); } this.fps0 = 0; } // togliere dettagli non è servito: li si rimette e ci si accontenta di questo passo
+    else { detail.settle(); this.top = this.hz = f < 100 ? Math.min(60, f) : f; const was = turbo.on; if (was) turbo.stop(); if (was || f < this.fps0 * 1.15) { this.shEvery = 1; set(this.pr0); } this.fps0 = 0; } // togliere dettagli non è servito: li si rimette e ci si accontenta di questo passo
   }
 
   // ───────────── simulazione ─────────────
@@ -132,7 +140,7 @@ private adapt(dt: number) {
   load(id: number, flag = 0, card = true) {
     const def = floorDef(id); this.strike();
     const d = G.save.d; d.floor = id; d.flag = flag; if (def.sel && rank(id) > rank(d.best)) d.best = id; this.stuck = 0; this.deathsHere = 0; G.player.fire = false; G.player.speedMul = 1; G.player.corpse.root.visible = false; G.hud.boss(-1, 0); $('credits').hidden = true; $('skull').hidden = $('btns').hidden = false; this.ending = false;
-    const L = def.build(); this.scene.add(L.root); this.theme(L.theme); L.flags.forEach((f, i) => { f.index = i; f.active = i === flag; }); L.resetTraps(); G.regia.newLife(); this.toFlag(); G.player.refreshLook(); G.cam.set(L.baseCam); G.cam.snap(G.player.pos); G.hud.refresh(); G.audio.setTheme(L.theme.music); if (card && def.sel) G.hud.card(def.where, def.title); this.last = 0; this.renderer.compile(this.scene, G.cam.cam); G.save.write(); L.update(DT); if (flag === 0) L.start?.(); G.gnuffo.enter(); G.wits.enter(); G.insane.enter();
+    const L = def.build(); this.scene.add(L.root); this.veils(); this.theme(L.theme); L.flags.forEach((f, i) => { f.index = i; f.active = i === flag; }); L.resetTraps(); G.regia.newLife(); this.toFlag(); G.player.refreshLook(); G.cam.set(L.baseCam); G.cam.snap(G.player.pos); G.hud.refresh(); G.audio.setTheme(L.theme.music); if (card && def.sel) G.hud.card(def.where, def.title); this.last = 0; this.renderer.compile(this.scene, G.cam.cam); G.save.write(); L.update(DT); if (flag === 0) L.start?.(); G.gnuffo.enter(); G.wits.enter(); G.insane.enter();
   }
   /** Cambio reparto con la saracinesca. */
   goto(id: number, kind: '' | 'plain' | 'sky' = '', o: { flag?: number; card?: boolean; after?: () => void } = {}) {

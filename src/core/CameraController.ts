@@ -16,6 +16,7 @@ export class CameraController {
   private fix = new THREE.Vector3(); private fixW = 0; private fixT = 0;
   private f = new THREE.Vector3(); private la = new THREE.Vector2(); private pos = new THREE.Vector3();
   /** modalità sviluppatore: moltiplicatore di distanza e mappa libera */ mul = 1; private mulS = 1; map: { x: number; y: number; z: number; d: number } | null = null;
+  /** dettagli ridotti: il negozio in lontananza finisce prima */ short = false;
   /** inquadratura di scena: finché c'è, comanda lei */ cine: { p: THREE.Vector3; l: THREE.Vector3; fov: number } | null = null;
   /** inclinazione laterale, per i pavimenti che cedono */ roll = 0;
   private trauma = 0; private fast = 0; private time = 0; private preset: CamPreset | null = null;
@@ -55,7 +56,7 @@ export class CameraController {
     const cn = this.cine; if (cn) { const wide = asp < 1.35 ? lerp(1.5, 1, clamp((asp - 0.45) / 0.9, 0, 1)) : 1; this.f.copy(cn.l); this.cam.up.set(0, 1, 0); this.cam.position.lerpVectors(cn.l, cn.p, wide); this.cam.lookAt(cn.l); }
     if (Math.abs(this.roll) > 0.001 && !cn) this.cam.rotateZ(this.roll);
     if (q > 0.001) { this.cam.position.x += rand(-1, 1) * q * 0.42; this.cam.position.y += rand(-1, 1) * q * 0.34; this.cam.rotateZ(rand(-1, 1) * q * 0.03); }
-    const m = this.map, fz = m || this.mulS > 1.01 ? 420 : 170; if (m) { this.cam.up.set(0, 1, 0); this.cam.position.set(m.x, m.y + m.d * 0.88, m.z + m.d * 0.475); this.cam.lookAt(m.x, m.y, m.z); this.cam.updateMatrixWorld(); } /* il piano vicino segue la distanza: a parità di bit la profondità distingue strati quattro o cinque volte più sottili */ const nz = cn ? clamp(this.cam.position.distanceTo(cn.l) * 0.16, 0.3, 1.6) : clamp(this.cam.position.distanceTo(this.f) * 0.22, 0.5, 2.6); if (this.cam.far !== fz || Math.abs(this.cam.near - nz) > nz * 0.12) { this.cam.far = fz; this.cam.near = nz; this.cam.updateProjectionMatrix(); }
+    const m = this.map, fz = m || this.mulS > 1.01 ? 420 : this.short ? 95 : 170; if (m) { this.cam.up.set(0, 1, 0); this.cam.position.set(m.x, m.y + m.d * 0.88, m.z + m.d * 0.475); this.cam.lookAt(m.x, m.y, m.z); this.cam.updateMatrixWorld(); } /* il piano vicino segue la distanza: a parità di bit la profondità distingue strati quattro o cinque volte più sottili */ const nz = cn ? clamp(this.cam.position.distanceTo(cn.l) * 0.16, 0.3, 1.6) : clamp(this.cam.position.distanceTo(this.f) * 0.22, 0.5, 2.6); if (this.cam.far !== fz || Math.abs(this.cam.near - nz) > nz * 0.12) { this.cam.far = fz; this.cam.near = nz; this.cam.updateProjectionMatrix(); }
     const fov = cn ? cn.fov * (asp < 1.35 ? lerp(1.42, 1, clamp((asp - 0.45) / 0.9, 0, 1)) : 1) : c.fov; if (Math.abs(this.cam.fov - fov) > 0.01) { this.cam.fov = fov; this.cam.updateProjectionMatrix(); }
   }
   resize(w: number, h: number) { this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }

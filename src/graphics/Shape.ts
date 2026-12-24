@@ -185,7 +185,7 @@ export class Shape {
 /** Materiale unico: Lambert opaco, colori per vertice, parti luminose, texture a tre proiezioni con rilievo. */
 /** Spaccato: ciò che sta tra la camera e il giocatore si apre. Le pareti si abbassano in curva, nei mobili alti si apre un oblò dal bordo netto (niente retino: sfrigolava a ogni passo). */
 export const CUT = { hero: { value: new THREE.Vector4(0, -99, 0, 0) }, eye: { value: new THREE.Vector3() } };
-/** Nitidezza delle texture: x = quanti livelli di sfocatura in più, y = forza del rilievo, z = quanto resta del rilievo dove la texture è più fitta dei pixel. */
+/** Nitidezza delle texture: x = quanti livelli di sfocatura in più, y = forza del rilievo (0 lo spegne e risparmia due letture su tre, vedi Detail), z = quanto resta del rilievo dove la texture è più fitta dei pixel. */
 export const LOOK = { value: new THREE.Vector3(0.7, 1, 0.4) };
 const CUT_FRAG = `float cAl = 1., cRim = 0.; {
 vec2 cD = uEye.xz - uHero.xz; float cL = max(.001, length(cD)), cS = dot(vWp.xz - uHero.xz, cD / cL), cT = (uEye.y - uHero.y - .3) / max(.05, uEye.y - vWp.y);
@@ -195,7 +195,7 @@ else { if (vWp.y > uHero.y + .45) { float cE = length(cG / vec2(1.55, 1.95)) - m
 }`;
 // Ombre: il filtro di serie di three pesca i campioni con un rumore legato ai pixel dello schermo, e i bordi sfrigolano appena la camera si muove. Qui i campioni sono fissi.
 THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(/\/\/ Use IGN to rotate[\s\S]*?\) \* 0\.2;/, `vec3 sq = shadowCoord.xyz; vec2 sr = radius * .75;
-				shadow = ( texture( shadowMap, sq + vec3( sr.x, sr.y, 0. ) ) + texture( shadowMap, sq + vec3( - sr.x, sr.y, 0. ) ) + texture( shadowMap, sq + vec3( sr.x, - sr.y, 0. ) ) + texture( shadowMap, sq + vec3( - sr.x, - sr.y, 0. ) ) ) * 0.25;`);
+				if ( shadowRadius < .5 ) shadow = texture( shadowMap, sq ); /* dettagli ridotti: un campione solo */ else shadow = ( texture( shadowMap, sq + vec3( sr.x, sr.y, 0. ) ) + texture( shadowMap, sq + vec3( - sr.x, sr.y, 0. ) ) + texture( shadowMap, sq + vec3( sr.x, - sr.y, 0. ) ) + texture( shadowMap, sq + vec3( - sr.x, - sr.y, 0. ) ) ) * 0.25;`);
 export function makeStdMaterial(opts: THREE.MeshLambertMaterialParameters = {}, cut = false, kraft = false) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, ...opts });
   m.onBeforeCompile = (s) => {
@@ -210,10 +210,10 @@ int tL = int(mod(vTx, 512.) * .25 + .01); float tA = mod(vTx + .01, 4.); vec3 tN
 if (tN.y > tN.x && tN.y > tN.z) tU = tA > 1.5 ? vOp.zx : vOp.xz; else if (tN.z > tN.x) tU = tA > .5 && tA < 1.5 ? vOp.yx : vOp.xy; else tU = tA > .5 && tA < 1.5 ? vOp.yz : vOp.zy;
 // il rilievo si legge dalla pendenza della texture già filtrata, non dalla differenza fra pixel vicini: così il pavimento non sfarfalla quando la camera si muove
 vec2 tS = tU * dsc[tL], tX = dFdx(tS), tY = dFdy(tS); float tP = sqrt(max(dot(tX, tX), dot(tY, tY))), tE = max(1. / 256., .75 * tP * exp2(uLk.x)), tF = float(tL); vec4 tD = texture(dtl, vec3(tS, tF), uLk.x);
-vec2 tG = (vec2(texture(dtl, vec3(tS + vec2(tE, 0.), tF), uLk.x).a, texture(dtl, vec3(tS + vec2(0., tE), tF), uLk.x).a) - tD.a) / tE;
+vec2 tG = vec2(0.); if (uLk.y > 0.) tG = (vec2(texture(dtl, vec3(tS + vec2(tE, 0.), tF), uLk.x).a, texture(dtl, vec3(tS + vec2(0., tE), tF), uLk.x).a) - tD.a) / tE;
 diffuseColor.rgb *= mix(vec3(1.), tD.rgb * 2., 1. - vGlow * .8);${kraft ? ' { float kL = dot(diffuseColor.rgb, vec3(.3, .59, .11)), kR = smoothstep(.35, .65, abs(fract(vWp.y * 9.) - .5) * 2.); diffuseColor.rgb = mix(vec3(.2, .115, .055), vec3(.66, .44, .23), smoothstep(.01, .34, kL)) * mix(.9, 1.06, kR); }' : ''}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-{ vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1) * faceDirection, hh = dbp[tL] * 1.6 * uLk.y * mix(1., uLk.z, smoothstep(.6, 2.2, tP * 256.)); normal = normalize(abs(dt) * normal - sign(dt) * hh * (dot(tG, tX) * r1 + dot(tG, tY) * r2)); }${cut ? '\nif (!gl_FrontFacing) { normal = normalize((viewMatrix * vec4(0., 1., .25, 0.)).xyz); diffuseColor.rgb = vec3(.86, .74, .58); } else diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93, .84, .68), cRim); diffuseColor.a = cAl;' : ''}`)
+if (uLk.y > 0.) { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1) * faceDirection, hh = dbp[tL] * 1.6 * uLk.y * mix(1., uLk.z, smoothstep(.6, 2.2, tP * 256.)); normal = normalize(abs(dt) * normal - sign(dt) * hh * (dot(tG, tX) * r1 + dot(tG, tY) * r2)); }${cut ? '\nif (!gl_FrontFacing) { normal = normalize((viewMatrix * vec4(0., 1., .25, 0.)).xyz); diffuseColor.rgb = vec3(.86, .74, .58); } else diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93, .84, .68), cRim); diffuseColor.a = cAl;' : ''}`)
       .replace('#include <envmap_fragment>', 'outgoingLight = mix(outgoingLight, diffuseColor.rgb, vGlow);\n#include <envmap_fragment>');
   };
   if (cut) { m.alphaToCoverage = true; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.ZeroFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; } // bordi levigati dal multicampionamento; l'opacità della pagina non si tocca

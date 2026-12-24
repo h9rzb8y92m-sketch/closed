@@ -31,15 +31,17 @@ export class Player {
   press(sec: number) { this.flat = Math.max(this.flat, sec); this.hero.squash = 0.05; G.audio.sfx('splat'); G.fx.dust(this.pos.x, this.pos.y + 0.1, this.pos.z, 8); G.haptics.play('squash'); }
   /** su ruote: avanza da solo a `v`, si sterza e basta; `pull` è la ruota storta */ ride: { v: number; pull: number } | null = null; /** mondo di profilo: ci si muove solo lungo x, a questa z */ rail: number | null = null;
   /** Si perde ogni dignità: ragdoll con la spinta data. Ci si rialza da fermi, o prima a forza di tasto Salta. */
+  /** da quanto lo stanno palleggiando, e tregua appena rialzato: senza, due spintoni in fila lo terrebbero a terra per sempre */ private mob = 0; private grace = 0;
   tumble(vx: number, vy: number, vz: number, spin = 5) {
+    if (this.grace > 0 || (this.doll.on && this.mob > 2.6)) return;
     if (this.state !== 'alive' || this.climbing) return; if (this.doll.on) { this.doll.hit(vx * 0.7, vy * 0.7, vz * 0.7); return; }
     this.setDisguise(false, true); this.attackT = 0; this.stunT = 0; this.wob = 0; this.up = 0; this.doll.start(this.pos, this.face, this.cv.set(vx, vy, vz), spin); this.dollEnd = 0; this.onGround = false; this.ground = null; G.haptics.play('shove'); G.fx.burstStars(this.pos.x, this.pos.y + 1, this.pos.z, 5); G.audio.sfx('strillo');
   }
   /** `true` finché si è a terra. */
   private dolling(dt: number) {
-    const d = this.doll, I = G.input, L = G.level; if (!d.on) return false; d.step(dt); this.safe = Math.max(0, this.safe - dt); if (I.take('jump') || I.take('use')) { this.dollEnd += 0.16; d.hit(rand(-1.6, 1.6), 2.4, rand(-1.6, 1.6)); G.audio.sfx('squeak', 0.6); }
+    const d = this.doll, I = G.input, L = G.level; if (!d.on) { this.mob = Math.max(0, this.mob - dt); this.grace -= dt; return false; } this.mob += dt; d.step(dt); this.safe = Math.max(0, this.safe - dt); if (I.take('jump') || I.take('use')) { this.dollEnd += 0.16; d.hit(rand(-1.6, 1.6), 2.4, rand(-1.6, 1.6)); G.audio.sfx('squeak', 0.6); }
     const h = d.hips.clone(), y = L.floorAt(h.x, h.z, h.y + 0.25, 0.1); this.pos.set(h.x, h.y - 0.36, h.z); this.vel.copy(d.vel); if (y > -90 && this.pos.y < y) this.pos.y = y; d.write(this.hero, this.pos); if (d.speed < 1.1 && y > h.y - 0.7) this.dollEnd += dt; this.hazards(L); if (this.state !== 'alive') return true;
-    if ((this.dollEnd > 0.42 && d.t > 0.7 && y > h.y - 0.9) || (d.t > 4.5 && y > h.y - 0.9)) { d.on = false; this.face = this.face0 = d.face; this.pins = this.hero.freeze(this.face); const g = L.floorAt(h.x, h.z, h.y + 0.45, 0.1); this.pos.set(h.x, g > -90 ? g : h.y - 0.36, h.z); this.pins.forEach((q) => { q.p.y += h.y - 0.36 - this.pos.y; }); this.prev.copy(this.pos); this.visY = this.pos.y; this.vel.set(0, 0, 0); this.onGround = true; this.upT = this.up = 0.62; this.safe = Math.max(this.safe, 0.5); this.wob = 0.45; this.hero.squash = 1; G.audio.sfx('rialza'); }
+    if ((this.dollEnd > 0.42 && d.t > 0.7 && y > h.y - 0.9) || (d.t > 4.5 && y > h.y - 0.9)) { d.on = false; this.face = this.face0 = d.face; this.pins = this.hero.freeze(this.face); const g = L.floorAt(h.x, h.z, h.y + 0.45, 0.1); this.pos.set(h.x, g > -90 ? g : h.y - 0.36, h.z); this.pins.forEach((q) => { q.p.y += h.y - 0.36 - this.pos.y; }); this.prev.copy(this.pos); this.visY = this.pos.y; this.vel.set(0, 0, 0); this.onGround = true; this.upT = this.up = 0.62; if (this.mob > 2) this.grace = 1.9; this.mob = Math.min(this.mob, 2); this.safe = Math.max(this.safe, 0.5); this.wob = 0.2; this.grace = Math.max(this.grace, 0.5); this.hero.squash = 1; G.audio.sfx('rialza'); }
     else if (d.t > 6) { d.on = false; G.game.unstick(); }
     return true;
   }
@@ -50,7 +52,7 @@ export class Player {
     this.hero.setTool(s.tool ? this.toolGeo : null);
   }
   place(x: number, y: number, z: number, a: number) {
-    this.pos.set(x, y, z); this.prev.copy(this.pos); this.vel.set(0, 0, 0); this.face = this.face0 = a; this.visY = y; this.onGround = true; this.state = 'alive'; this.pose = 'run'; this.attackT = 0; this.safe = 0.6; this.setDisguise(false, true); this.hero.root.visible = true; this.hero.squash = 1; this.climbing = false; this.auto = null; this.pushing = 0; this.stunT = 0; this.slip = 0; this.doll.on = false; this.up = 0; this.wob = 0; this.go.set(0, 0, 0); this.off.set(0, 0, 0); this.flat = 0; this.ride = null; this.rail = null; this.okA.set(x, y, z); this.okB.set(x, y, z); this.okT = 0;
+    this.pos.set(x, y, z); this.prev.copy(this.pos); this.vel.set(0, 0, 0); this.face = this.face0 = a; this.visY = y; this.onGround = true; this.state = 'alive'; this.pose = 'run'; this.attackT = 0; this.safe = 0.6; this.setDisguise(false, true); this.hero.root.visible = true; this.hero.squash = 1; this.climbing = false; this.auto = null; this.pushing = 0; this.stunT = 0; this.slip = 0; this.doll.on = false; this.up = 0; this.wob = 0; this.mob = this.grace = 0; this.go.set(0, 0, 0); this.off.set(0, 0, 0); this.flat = 0; this.ride = null; this.rail = null; this.okA.set(x, y, z); this.okB.set(x, y, z); this.okT = 0;
   }
   // ── collisioni con le trappole ──
   private get vuln() { return this.state === 'alive' && this.safe <= 0 && !this.god; }
@@ -111,7 +113,7 @@ export class Player {
     if (!silent) { G.fx.dust(this.pos.x, this.pos.y + 0.5, this.pos.z, 9); G.audio.sfx(on ? 'poof' : 'poof2'); }
   }
   // ── umiliazioni non letali ──
-  stunT = 0; private slip = 0;
+  stunT = 0; private slip = 0; /** si sta muovendo per colpa di qualcun altro (spinta, sgambetto, capitombolo) */ get pushed() { return this.doll.on || this.stunT > 0 || this.slip > 0 || this.up > 0; }
   /** Faccia a terra: comandi spenti, trappole no. */
   private foe: Trap | null = null; private foeT = 0;
   /** Chi ti ha spinto per ultimo: se cadi nel vuoto, il merito è suo. */
@@ -161,7 +163,7 @@ export class Player {
     if (this.onGround) {
       if (y >= feet - 0.58) { this.pos.y = y; this.ground = gs; this.vel.y = 0; } else { this.onGround = false; this.ground = null; this.vel.y = Math.min(this.vel.y, 0); }
     } else if (this.vel.y <= 0 && y > -Infinity && feet <= y) {
-      const hard = this.vel.y < -6; if (hard && insane()) this.wob += 0.3 + Math.max(0, -this.vel.y - 9) * 0.12; this.pos.y = y; this.onGround = true; this.ground = gs; this.hero.squash = hard ? 0.68 : 0.82; if (hard) { G.haptics.play('land'); G.audio.sfx('land'); G.fx.dust(this.pos.x, y + 0.05, this.pos.z, 5); } this.vel.y = 0;
+      const hard = this.vel.y < -6; if (hard && insane()) this.wob += 0.13 + Math.max(0, -this.vel.y - 8.5) * 0.14; this.pos.y = y; this.onGround = true; this.ground = gs; this.hero.squash = hard ? 0.68 : 0.82; if (hard) { G.haptics.play('land'); G.audio.sfx('land'); G.fx.dust(this.pos.x, y + 0.05, this.pos.z, 5); } this.vel.y = 0;
     }
     if (this.state !== 'lock' || this.auto) this.hazards(L); if (G.dev.on) this.track(dt);
     // aspetto
@@ -177,7 +179,7 @@ export class Player {
   /** INSANE: stare in piedi è un'abilità. Curve secche, atterraggi pesanti e muri presi in pieno consumano l'equilibrio. */
   private balance(dt: number) {
     const I = G.input, v = Math.hypot(this.vel.x, this.vel.z); if (this.state !== 'alive' || this.disguise || this.auto) { this.wob = 0; return; } const w = Math.hypot(I.x, I.z), y = G.cam.yaw, c = Math.cos(y), s = Math.sin(y), ix = I.x * c + I.z * s, iz = -I.x * s + I.z * c, dot = v > 3 && w > 0.3 ? (ix * this.vel.x + iz * this.vel.z) / (v * w) : 1;
-    if (this.onGround && dot < 0.1) this.wob += dt * (0.1 - dot) * 5.5; if (this.pushT > 0 && v > 3.5) this.wob += dt * 2.2; this.wob = Math.max(0, this.wob - dt * (v > 4 ? 0.42 : 1.1)); this.wobA += dt * (6 + this.wob * 7);
+    if (this.onGround && dot < 0.1) this.wob += dt * (0.1 - dot) * 4; if (this.pushT > 0 && v > 3.5) this.wob += dt * 0.95; if (this.grace > 0) this.wob = Math.min(this.wob, 0.6); this.wob = Math.max(0, this.wob - dt * (v > 4 ? 0.55 : 1.2)); this.wobA += dt * (6 + this.wob * 7);
     if (this.wob > 0.25 && this.onGround) { const q = Math.sin(this.wobA) * this.wob * 9 * dt; this.vel.x += Math.cos(this.face) * q; this.vel.z -= Math.sin(this.face) * q; } if (this.wob > 1 && !this.sheltered) { G.regia.combo(); this.tumble(this.vel.x * 1.5, 3.8, this.vel.z * 1.5, 8); }
   }
   private pushT = 0; /** velocità vera: quella che resta dopo muri e mobili. La camera segue questa, non le intenzioni */ go = new THREE.Vector3();

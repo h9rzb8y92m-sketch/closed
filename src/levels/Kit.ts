@@ -42,27 +42,29 @@ export class Kit extends Builder {
   pickup(x: number, z: number, g: THREE.BufferGeometry, flag: string, fn: () => void, o: { y?: number; s?: number } = {}) { return this.L.addItem(new I.Pickup(this.X(x), this.Y(o.y), this.Z(z), g, flag, fn, o.s)); }
   gate(x: number, z: number, w: number, along: 'x' | 'z' = 'x', y = 0) { return this.L.addItem(new I.Gate(this.X(x), this.Y(y), this.Z(z), w * this.k, along)); }
   kiosk(x: number, z: number, set = 'a', o: { y?: number; r?: number } = {}) { return this.L.addItem(new I.Kiosk(this.X(x), this.Y(o.y), this.Z(z), o.r, set)); }
+  /** INSANE: la stessa trappola, di turno doppio. Le opzioni del reparto diventano più cattive senza toccare la pianta. */
+  private mad<O extends object>(o: O, m: Partial<Record<string, number | [number, number]>>): O { if (!insane() || this.L.id > 8) return o; const q = { ...o } as Record<string, unknown>; for (const [k, v] of Object.entries(m)) q[k] = Array.isArray(v) ? ((q[k] as number) ?? v[0]) * v[1] : (q[k] as number) || v; return q as O; }
   // ── trappole ──
   shelf(x: number, z: number, o: T.ShelfOpt & { y?: number }) { return this.L.add(new T.Shelf(this.X(x), this.Y(o.y), this.Z(z), this.rc(o))); }
-  chair(x: number, z: number, o: T.RocketOpt & { y?: number }) { return this.L.add(new T.Rocket(this.X(x), this.Y(o.y), this.Z(z), this.sc(this.rc(o), 'reach'))); }
-  lamp(x: number, z: number, o: T.LampOpt & { y?: number } = {}) { return this.L.add(new T.Lamp(this.X(x), this.Y(o.y), this.Z(z), this.sc(this.rc(o), 'reach'))); }
+  chair(x: number, z: number, o: T.RocketOpt & { y?: number }) { o = this.mad(o, { loop: 5, speed: [17, 1.06], tele: [0.24, 0.9], reach: [14, 1.1] }); return this.L.add(new T.Rocket(this.X(x), this.Y(o.y), this.Z(z), this.sc(this.rc(o), 'reach'))); }
+  lamp(x: number, z: number, o: T.LampOpt & { y?: number } = {}) { o = this.mad(o, { aim: [1, 0.88], rest: [0.7, 0.7], reach: [11, 1.06] }); return this.L.add(new T.Lamp(this.X(x), this.Y(o.y), this.Z(z), this.sc(this.rc(o), 'reach'))); }
   press(x: number, z: number, o: T.PressOpt & { y?: number }) { return this.L.add(new T.Press(this.X(x), this.Y(o.y), this.Z(z), this.sc(o, 'gap'))); }
-  sofa(x: number, z: number, o: T.SofaOpt & { y?: number }) { return this.L.add(new T.Sofa(this.X(x), this.Y(o.y), this.Z(z), o)); }
+  sofa(x: number, z: number, o: T.SofaOpt & { y?: number }) { o = this.mad(o, { rest: [0.9, 0.45], reach: [2.7, 1.2], lunge: [2.3, 1.2] }); return this.L.add(new T.Sofa(this.X(x), this.Y(o.y), this.Z(z), o)); }
   roll(x: number, z: number, o: T.RollOpt & { y?: number }) { return this.L.add(new T.Roll(this.X(x), this.Y(o.y), this.Z(z), this.sc(this.rc(o), 'len', 'dist'))); }
-  lance(x: number, z: number, o: T.LanceOpt & { y?: number }) { return this.L.add(new T.Lance(this.X(x), this.Y(o.y), this.Z(z), this.sc(o, 'reach'))); }
+  lance(x: number, z: number, o: T.LanceOpt & { y?: number }) { o = this.mad(o, { loop: 4.5, reach: [13, 1.05] }); return this.L.add(new T.Lance(this.X(x), this.Y(o.y), this.Z(z), this.sc(o, 'reach'))); }
   snap(x: number, z: number, o: T.SnapOpt & { y?: number } = {}) { return this.L.add(new T.Snap(this.X(x), this.Y(o.y), this.Z(z), o)); }
-  palm(x: number, z: number, o: T.PalmOpt & { y?: number } = {}) { return this.L.add(new T.Palm(this.X(x), this.Y(o.y), this.Z(z), this.rc(o))); }
-  popper(x: number, z: number, o: T.PopperOpt & { y?: number }) { return this.L.add(new T.Popper(this.X(x), this.Y(o.y), this.Z(z), o)); }
+  palm(x: number, z: number, o: T.PalmOpt & { y?: number } = {}) { o = this.mad(o, { period: [1.35, 0.62], reach: [10, 1.15] }); return this.L.add(new T.Palm(this.X(x), this.Y(o.y), this.Z(z), this.rc(o))); }
+  popper(x: number, z: number, o: T.PopperOpt & { y?: number }) { o = this.mad(o, { rest: [1.2, 0.5], reach: [2.4, 1.08], trigR: [0.9, 1.1] }); return this.L.add(new T.Popper(this.X(x), this.Y(o.y), this.Z(z), o)); }
   pouf(p: [number, number, number?][], o: T.PoufOpt = {}) { return this.L.add(new T.Pouf(p.map(([x, z, y]) => [this.X(x), this.Y(y), this.Z(z)] as [number, number, number]), o)); }
-  arms(x: number, z: number, o: T.ArmsOpt & { y?: number } = {}) { return this.L.add(new T.Arms(this.X(x), this.Y(o.y), this.Z(z), o)); }
+  arms(x: number, z: number, o: T.ArmsOpt & { y?: number } = {}) { o = this.mad(o, { rest: [0.8, 0.4], reach: [3.4, 1.15] }); return this.L.add(new T.Arms(this.X(x), this.Y(o.y), this.Z(z), o)); }
   laser(x: number, z: number, o: T.LaserOpt & { y?: number }) { return this.L.add(new T.Laser(this.X(x), this.Y(o.y), this.Z(z), this.sc(o, 'len'))); }
   ball(x: number, z: number, r = 1.15, y = 0) { return this.L.add(new T.PushBall(this.X(x), this.Y(y), this.Z(z), r)); }
   chase(p: [number, number][], o: { r: number; speed: number; trig: Rect; tele?: number; lag?: number; y?: number }) { return this.L.add(new T.ChaseBall(p.map(([x, z]) => [this.X(x), this.Z(z)] as [number, number]), this.Y(o.y), { ...o, trig: this.R(o.trig) })); }
-  gift(x: number, z: number, o: T.GiftOpt & { y?: number } = {}) { return this.L.add(new T.Gift(this.X(x), this.Y(o.y), this.Z(z), o)); }
+  gift(x: number, z: number, o: T.GiftOpt & { y?: number } = {}) { o = this.mad(o, { fuse: [0.7, 0.75], r: [1.9, 1.15] }); return this.L.add(new T.Gift(this.X(x), this.Y(o.y), this.Z(z), o)); }
   spinner(x: number, z: number, o: { len: number; speed: number; phase?: number; h?: number; geo?: THREE.BufferGeometry; name?: string; y?: number }) { return this.L.add(new T.Spinner(this.X(x), this.Y(o.y), this.Z(z), o)); }
   mower(x0: number, z0: number, x1: number, z1: number, o: Omit<T.MowerOpt, 'tx' | 'tz'> & { y?: number } = {}) { return this.L.add(new T.Mower(this.X(x0), this.Y(o.y), this.Z(z0), { ...o, tx: this.X(x1), tz: this.Z(z1) })); }
   guard(p: [number, number][], o: T.GuardOpt & { y?: number } = {}) { return this.L.add(new T.Guard(p.map(([x, z]) => [this.X(x), this.Z(z)] as [number, number]), this.Y(o.y), o)); }
-  drop(x: number, z: number, o: T.DropOpt & { y?: number } = {}) { return this.L.add(new T.Drop(this.X(x), this.Y(o.y), this.Z(z), this.rc(o))); }
+  drop(x: number, z: number, o: T.DropOpt & { y?: number } = {}) { o = this.mad(o, { delay: [0.32, 0.75], trigR: [1.5, 1.2] }); return this.L.add(new T.Drop(this.X(x), this.Y(o.y), this.Z(z), this.rc(o))); }
   leaper(x: number, z: number, o: T.LeapOpt & { y?: number } = {}) { return this.L.add(new T.Leaper(this.X(x), this.Y(o.y), this.Z(z), o)); }
   pit(x: number, z: number, o: { w: number; d: number; delay?: number; color?: number; safe?: boolean; y?: number; plain?: boolean; t?: TexName }) { return this.L.add(new T.Pit(this.X(x), this.Y(o.y), this.Z(z), this.sc(o, 'w', 'd'))); }
   raft(x: number, z: number, tx: number, tz: number, o: { T: number; phase?: number; w?: number; d?: number; geo?: THREE.BufferGeometry; y?: number; bob?: number; ty?: number }) { return this.L.add(new T.Raft(this.X(x), this.Y(o.y), this.Z(z), { ...o, tx: this.X(tx), tz: this.Z(tz), ty: o.ty === undefined ? undefined : this.Y(o.ty) })); }
@@ -75,11 +77,11 @@ export class Kit extends Builder {
   // ── bulli ──
   trip(x: number, z: number, o: { w: number; d: number; c?: number; c2?: number; y?: number }) { return this.L.add(new U.TripRug(this.X(x), this.Y(o.y), this.Z(z), this.sc(o, 'w', 'd'))); }
   watch(x: number, z: number, g: THREE.BufferGeometry, o: { y?: number; a?: number; r?: number } = {}) { return this.L.add(new U.Watcher(this.X(x), this.Y(o.y), this.Z(z), g, o.a, o.r)); }
-  slap(x: number, z: number, o: { dir: Dir; c?: number; force?: number; reach?: number; push?: Dir; y?: number }) { return this.L.add(new U.Slapper(this.X(x), this.Y(o.y), this.Z(z), o)); }
-  creep(x: number, z: number, o: { kind?: 'gnome' | 'chair' | 'bear' | 'dummy' | 'horse'; speed?: number; range?: number; c?: number; lethal?: number; y?: number } = {}) { return this.L.add(new U.Creeper(this.X(x), this.Y(o.y), this.Z(z), this.sc(o, 'range'))); }
-  wild(r: Rect, o: { r?: number; kind?: 'beach' | 'pouf' | 'toy'; c?: number; fury?: number; y?: number } = {}) { const q = this.R(r); return this.L.add(new U.WildBall((q[0] + q[2]) / 2, this.Y(o.y), (q[1] + q[3]) / 2, { ...o, rect: q })); }
+  slap(x: number, z: number, o: { dir: Dir; c?: number; force?: number; reach?: number; push?: Dir; y?: number }) { o = this.mad(o, { reach: [1.9, 1.25], force: [11, 1.12] }); return this.L.add(new U.Slapper(this.X(x), this.Y(o.y), this.Z(z), o)); }
+  creep(x: number, z: number, o: { kind?: 'gnome' | 'chair' | 'bear' | 'dummy' | 'horse'; speed?: number; range?: number; c?: number; lethal?: number; y?: number } = {}) { o = this.mad(o, { speed: [4.9, 0.9], range: [9, 1.2] }); return this.L.add(new U.Creeper(this.X(x), this.Y(o.y), this.Z(z), this.sc(o, 'range'))); }
+  wild(r: Rect, o: { r?: number; kind?: 'beach' | 'pouf' | 'toy'; c?: number; fury?: number; y?: number } = {}) { const q = this.R(r); /* in INSANE i palloni sono l'ultimo dei problemi: uno su due resta a terra */ if (insane()) return this.L.add(new U.WildBall((q[0] + q[2]) / 2, this.Y(o.y), (q[1] + q[3]) / 2, { ...o, fury: Math.min(1, o.fury ?? 1), rect: q })).maybe(0.4); return this.L.add(new U.WildBall((q[0] + q[2]) / 2, this.Y(o.y), (q[1] + q[3]) / 2, { ...o, rect: q })); }
   slam(x: number, z: number, o: { along?: 'x' | 'z'; w?: number; c?: number; y?: number } = {}) { return this.L.add(new U.SlamDoor(this.X(x), this.Y(o.y), this.Z(z), { ...o, w: (o.w ?? 2.4) * this.k })); }
-  shadow(r: Rect, lag = 1.35) { return this.L.add(new U.Shadow(0, this.oy, 0, { rect: this.R(r), lag })); }
+  shadow(r: Rect, lag = 1.35) { return this.L.add(new U.Shadow(0, this.oy, 0, { rect: this.R(r), lag: insane() ? lag + 0.9 : lag })); }
   fork(p: [number, number][], o: { speed?: number; trig?: Rect; loop?: number; load?: boolean; y?: number; g?: THREE.BufferGeometry; name?: string } = {}) { return this.L.add(new U.Forklift(p.map(([x, z]) => [this.X(x), this.Z(z)] as [number, number]), this.Y(o.y), { ...o, trig: o.trig ? this.R(o.trig) : null })); }
   fold(x: number, z: number, o: { dir: Dir; c?: number; y?: number }) { return this.L.add(new U.FoldBed(this.X(x), this.Y(o.y), this.Z(z), o)); }
   /** Scala mobile: gradini veri più nastro che cambia verso. Restituisce la lunghezza. */
@@ -105,9 +107,7 @@ export class Kit extends Builder {
   /** Arreda da solo una stanza, tenendosi lontano dal percorso: tanti innocenti, qualche infiltrato. */
   dress(r: Rect, o: Dress) { this.jobs.push({ r: this.R(r), y: this.Y(o.y), o }); return this; }
   private jobs: { r: Rect; y: number; o: Dress }[] = [];
-  /** INSANE: in ogni stanza abbastanza grande qualcosa in più che rimbalza, e un robot che non ha niente da perdere. */
-  private madden() { const S = this.L.spawn; for (const { r, y } of this.rooms) { const w = r[2] - r[0], d = r[3] - r[1], a = w * d; if (a < 60 || r[1] > 100) continue; if (S.x > r[0] && S.x < r[2] && S.z > r[1] && S.z < r[3] && this.L.id === 1) continue; const q: Rect = [r[0] + 0.5, r[1] + 0.5, r[2] - 0.5, r[3] - 0.5], cx = (q[0] + q[2]) / 2, cz = (q[1] + q[3]) / 2; for (let i = 0; i < Math.min(3, Math.round(a / 85)); i++) this.L.add(new U.WildBall(cx, y, cz, { rect: q, r: 0.5 + i * 0.12, fury: 1.3 })); this.L.add(new U.Vacuum(cx + 1.5, y, cz + 1, { rect: q })); } }
-  finish() { const s = [this.ox, this.oy, this.oz, this.k]; this.ox = this.oy = this.oz = 0; this.k = 1; for (const j of this.jobs) dress(this, j.r, j.y, j.o); if (this.back) { this.pits = terrain(this, this.back); lights(this); } this.punch(); if (insane() && this.L.id < 9) this.madden(); [this.ox, this.oy, this.oz, this.k] = s; return super.finish(); }
+  finish() { for (const t of this.L.traps) if (t instanceof U.TripRug) for (const [a, c, d, e, y] of this.rugs) if (t.x > a - 1 && t.x < d + 1 && t.z > c - 1 && t.z < e + 1 && Math.abs(y - t.y) < 0.1) { t.lift = 0.042; t.reset(); } const s = [this.ox, this.oy, this.oz, this.k]; this.ox = this.oy = this.oz = 0; this.k = 1; for (const j of this.jobs) dress(this, j.r, j.y, j.o); if (this.back) { this.pits = terrain(this, this.back); lights(this); } this.punch(); [this.ox, this.oy, this.oz, this.k] = s; return super.finish(); }
   /** Dove c'è una botola il pavimento vero si interrompe: se la botola si apre, si cade davvero. */
   private punch() {
     for (const t of this.L.traps) if (t instanceof T.Pit) { const [a, c, d, e] = t.rect; for (const s of this.L.solids.slice()) { if (!s.on || s.tag === 'prop' || s.tag === 'wall' || s.tag === 'rail' || Math.abs(s.y1 - t.y) > 0.08 || s.x1 <= a || s.x0 >= d || s.z1 <= c || s.z0 >= e) continue; s.on = false; const p = (x0: number, z0: number, x1: number, z1: number) => { if (x1 - x0 > 0.01 && z1 - z0 > 0.01) this.L.addSolid({ ...s, x0, z0, x1, z1, on: true }); }; const m0 = Math.max(c, s.z0), m1 = Math.min(e, s.z1); p(s.x0, s.z0, s.x1, m0); p(s.x0, m1, s.x1, s.z1); p(s.x0, m0, Math.max(a, s.x0), m1); p(Math.min(d, s.x1), m0, s.x1, m1); } }

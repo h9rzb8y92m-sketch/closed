@@ -9,6 +9,7 @@ import type { TexName } from '../graphics/Tex';
 import type { Solid } from '../levels/LevelBuilder';
 import type { DeathKind } from './Player';
 
+/** stessa tinta, più scura */ const dim = (c: number, k: number) => new THREE.Color(c).multiplyScalar(k).getHex();
 const LINE = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false });
 const LINE_HOT = new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.95, depthWrite: false });
 const SHADOW = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32, depthWrite: false });
@@ -37,7 +38,7 @@ export class Marker {
 
 export abstract class Trap {
   root = new THREE.Group(); range = 30; awake = false; hidden = false; always = false; dead = false; hitR = 0.6; tm = 0; st = 0;
-  /** ci si cammina sopra: non si incattivisce mai a metà vita, se no può non restare una strada */ ground = false;
+  /** ci si cammina sopra: non si incattivisce mai a metà vita, se no può non restare una strada */ ground = false; /** va al passo del giocatore anche quando il reparto corre (chi ripete i suoi movimenti, se accelera, lo raggiunge) */ even = false;
   /** in questa vita è cattivo? */ evil = true; /** probabilità di esserlo, estratta a ogni vita */ odds = 1; /** sta ridendo (o fa finta di muoversi) */ giggle = 0; /** caso di questa vita, 0..1 */ j = 0.5; /** può approfittare di chi è già a terra */ poke = false; smash = false; ballSmash = false;
   protected sol: Solid[] = []; abstract name: string;
   constructor(public x: number, public y: number, public z: number) { this.root.position.set(x, y, z); }
@@ -197,10 +198,12 @@ export class Roll extends Trap {
   }
   reset() { super.reset(); this.root.position.set(this.x, this.y, this.z); this.vy = this.v = 0; this.r.rotation.x = 0; if (this.o.loop) { this.tm = this.o.loop - this.o.first; this.root.visible = false; } }
   start() { if (this.st === 0) this.go(1); }
+  /** Passargli accanto basta: anche quello che in questa vita faceva l'innocente si offende e parte. */
+  tick(dt: number) { const p = G.player, a = this.d[0] !== 0; if (this.st === 0 && !this.dead && !this.o.loop && p.state === 'alive' && !p.sheltered && !p.disguise && Math.abs(p.pos.y - this.y) < 1.4) { const u = Math.abs(a ? p.pos.x - this.x : p.pos.z - this.z), v = Math.abs(a ? p.pos.z - this.z : p.pos.x - this.x); if (u < this.o.r + 1.7 && v < this.o.len / 2 + 0.9) { this.evil = true; this.go(1); this.snd('growl', 0.6); } } super.tick(dt); }
   protected run(dt: number) {
     const q = this.o, p = G.player.pos, r = this.root.position, [dx, dz] = this.d;
     if (this.st === 0) { if (q.loop) { this.root.visible = false; if (this.tm >= q.loop) { r.set(this.x, this.y, this.z); this.vy = 0; this.root.visible = true; this.v = q.speed * 0.5; this.go(2); this.snd('rumble'); } } else if (q.trig && G.player.state === 'alive' && inRect(p.x, p.z, q.trig)) this.go(1); }
-    else if (this.st === 1) { this.r.rotation.x = Math.sin(this.tm * 50) * 0.05; if (this.tm > q.tele) { this.go(2); if (this.box) this.box.on = false; this.snd('rumble'); } }
+    else if (this.st === 1) { this.r.rotation.x = Math.sin(this.tm * 50) * 0.05; if (this.tm > Math.max(q.tele, 0.32)) { this.go(2); if (this.box) this.box.on = false; this.snd('rumble'); } }
     else {
       this.v = Math.min(q.speed, this.v + 14 * dt); r.x += dx * this.v * dt; r.z += dz * this.v * dt; this.r.rotation.x += (this.v / q.r) * dt; const f = G.level.floorAt(r.x, r.z, r.y + 0.3); if (f < r.y - 0.02) { this.vy -= 24 * dt; r.y = Math.max(f, r.y + this.vy * dt); if (r.y === f && this.vy < -4) { this.snd('thud'); if (this.near(10)) G.cam.shake(0.2); this.vy = 0; } } else { r.y = f; this.vy = 0; }
       if (G.player.obb(r.x, r.z, q.len / 2 - 0.05, q.r * 0.72, dirAng(q.dir), r.y, r.y + q.r * 1.55)) this.kill('squash', dx, dz);
@@ -455,18 +458,20 @@ export interface LeapOpt { reach?: number; r?: number; max?: number; rest?: numb
 /** 19. Tappeto sul nulla: sembra un tappeto, è una botola. */
 export class Pit extends Trap {
   ground = true;
-  name = 'Tappeto VUOTO'; private b: THREE.Mesh; private flo: Solid; private hole: THREE.Mesh; /** tolto o rimesso da un copione (l’asta del pavimento) */ private held = false;
+  name = 'Tappeto VUOTO'; private b: THREE.Mesh; private flo: Solid; private hole: THREE.Mesh; private rim: THREE.Mesh | null = null; private nod = rand(3, 7); /** tolto o rimesso da un copione (l’asta del pavimento) */ private held = false;
   get rect(): Rect { const { w, d } = this.o; return [this.x - w / 2, this.z - d / 2, this.x + w / 2, this.z + d / 2]; } get open() { return this.st === 2; }
-  constructor(x: number, y: number, z: number, private o: { w: number; d: number; delay?: number; color?: number; safe?: boolean; tag?: string; /** senza bordi: identico al pavimento */ plain?: boolean; t?: TexName }) { super(x, y, z); this.b = m(o.plain ? new Shape().box(o.w - 0.02, 0.06, o.d - 0.02, o.color ?? C.cream, 0, -0.056, 0, { sh: 0, b: 0.004, t: o.t ?? 'carpet' }).build() : new Shape().box(o.w, 0.06, o.d, o.color ?? C.purple, 0, -0.05, 0, { sh: 0, b: 0.02 }).box(o.w - 0.4, 0.02, o.d - 0.4, C.cream, 0, 0.0, 0, { sh: 0, b: 0.005 }).box(o.w - 0.7, 0.02, o.d - 0.7, o.color ?? C.purple, 0, 0.006, 0, { sh: 0, b: 0.005 }).build()); this.root.add(this.b); this.flo = this.solid(x - o.w / 2, z - o.d / 2, x + o.w / 2, z + o.d / 2, y - 0.3, y);
+  constructor(x: number, y: number, z: number, private o: { w: number; d: number; delay?: number; color?: number; safe?: boolean; tag?: string; /** senza bordi: identico al pavimento */ plain?: boolean; t?: TexName }) { super(x, y, z); this.b = m(o.plain ? new Shape().box(o.w - 0.02, 0.06, o.d - 0.02, o.safe ? o.color ?? C.cream : dim(o.color ?? C.cream, 0.965), 0, -0.051, 0, { sh: 0, b: 0.004, t: o.t ?? 'carpet' }).build() : new Shape().box(o.w, 0.06, o.d, o.color ?? C.purple, 0, -0.05, 0, { sh: 0, b: 0.02 }).frame(o.w - 0.4, o.d - 0.4, o.w - 0.7, o.d - 0.7, 0.02, C.cream).build()); this.root.add(this.b);
+    // l'unico indizio di una botola mimetizzata: una fessura larga due centimetri lungo il bordo. Chi guarda bene la vede
+    if (o.plain && !o.safe) { this.rim = m(new Shape().frame(o.w + 0.022, o.d + 0.022, o.w - 0.022, o.d - 0.022, 0.013, dim(o.color ?? C.cream, 0.52), 0, 0, { t: 'paint' }).build()); this.rim.castShadow = false; this.root.add(this.rim); } this.flo = this.solid(x - o.w / 2, z - o.d / 2, x + o.w / 2, z + o.d / 2, y - 0.3, y);
     // il buco: nero in fondo, con lo spessore del pavimento sul bordo lontano
     const w = o.w - 0.02, d = o.d - 0.02, e = Math.min(0.34, d * 0.22); this.hole = new THREE.Mesh(new Shape().quad(-w / 2, -d / 2, w / 2, d / 2, 0.012, 0x07070c, { sh: 0, t: 'paint' }).quad(-w / 2, -d / 2, w / 2, -d / 2 + e, 0.014, 0x4a3a30, { sh: 0, t: 'wood' }).quad(-w / 2, -d / 2 + e, w / 2, -d / 2 + e * 1.7, 0.014, 0x231b1a, { sh: 0, t: 'wood' }).build(), MAT); this.hole.visible = false; this.root.add(this.hole); }
-  dispose() { this.b.geometry.dispose(); this.hole.geometry.dispose(); }
+  dispose() { this.b.geometry.dispose(); this.hole.geometry.dispose(); this.rim?.geometry.dispose(); }
   reset() { super.reset(); this.held = false; this.shut(); }
-  private shut() { this.b.position.set(0, 0, 0); this.b.rotation.set(0, 0, 0); this.b.scale.setScalar(1); this.b.visible = true; this.hole.visible = false; this.flo.on = true; }
+  private shut() { this.b.position.set(0, 0, 0); this.b.rotation.set(0, 0, 0); this.b.scale.setScalar(1); this.b.visible = true; this.hole.visible = false; if (this.rim) this.rim.visible = true; this.flo.on = true; }
   /** Dai copioni: la piastrella cade adesso, oppure torna al suo posto. */
   drop() { this.held = true; this.evil = true; this.go(2); this.flo.on = false; this.hole.visible = true; this.snd('fwip'); }
   restore() { this.held = false; this.go(0); this.shut(); }
-  protected run(dt: number) { const P = G.player; if (this.st === 2 && P.state === 'alive' && P.pos.y < this.y - 1.5 && P.pos.y > this.y - 6 && P.box(this.rect, this.y - 9, this.y)) { if (!this.kill('fall') && P.god) P.pos.y = this.y - 7; } if (this.o.safe && !this.held) return; if (this.st === 0) { if (P.state === 'alive' && P.onGround && P.box([this.x - this.o.w / 2, this.z - this.o.d / 2, this.x + this.o.w / 2, this.z + this.o.d / 2], this.y - 0.2, this.y + 0.1)) { this.go(1); this.snd('creak'); } } else if (this.st === 1) { this.b.position.y = -Math.abs(Math.sin(this.tm * 40)) * 0.05; if (this.tm > (this.o.delay ?? 0.22)) { this.go(2); this.flo.on = false; this.hole.visible = true; this.snd('fwip'); } } else if (this.b.visible) { this.b.position.y -= dt * (4 + this.tm * 20); this.b.rotation.x += dt * 3; this.b.scale.x = Math.max(0.2, 1 - this.tm * 2); if (this.tm > 1.2) this.b.visible = false; } }
+  protected run(dt: number) { const P = G.player; if (this.st === 2 && P.state === 'alive' && P.pos.y < this.y - 1.5 && P.pos.y > this.y - 6 && P.box(this.rect, this.y - 9, this.y)) { if (!this.kill('fall') && P.god) P.pos.y = this.y - 7; } if (this.o.safe && !this.held) return; if (this.st === 0) { if (P.state === 'alive' && P.onGround && P.box([this.x - this.o.w / 2, this.z - this.o.d / 2, this.x + this.o.w / 2, this.z + this.o.d / 2], this.y - 0.2, this.y + 0.1)) { this.go(1); this.snd('creak'); } else if (this.rim && !this.o.safe) { /* ogni tanto la botola carica si assesta di un soffio, in silenzio */ const u = this.tm - this.nod, k = u > 0 && u < 0.42 ? Math.sin((u / 0.42) * Math.PI) : 0; this.b.position.y = -0.035 * k; this.b.rotation.z = 0.012 * k; if (u > 0 && u - dt <= 0) G.fx.dust(this.x + this.o.w / 2, this.y + 0.03, this.z + rand(-0.4, 0.4) * this.o.d, 1); if (u > 0.42) this.nod = this.tm + rand(4, 8); } } else if (this.st === 1) { this.b.rotation.z = 0; this.b.position.y = -Math.abs(Math.sin(this.tm * 40)) * 0.05; if (this.tm > (this.o.delay ?? 0.22)) { this.go(2); this.flo.on = false; this.hole.visible = true; this.snd('fwip'); } } else if (this.b.visible) { this.b.position.y -= dt * (4 + this.tm * 20); this.b.rotation.x += dt * 3; this.b.scale.x = Math.max(0.2, 1 - this.tm * 2); if (this.tm > 1.2) this.b.visible = false; } }
 }
 
 /** 20. Piattaforma mobile (materassini, vassoi): non uccide, ma non aspetta nessuno. */

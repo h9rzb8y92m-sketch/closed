@@ -3,6 +3,7 @@
 import type * as THREE from 'three';
 import { C, F } from '../graphics/MeshFactory';
 import { G } from '../core/ctx';
+import { insane } from '../core/Insane';
 import { Dir, Rect, dirAng, rng } from '../core/util';
 import type { Kit } from './Kit';
 import type { Trap } from '../entities/Traps';
@@ -61,7 +62,7 @@ const SET: Record<DressKind, { wall: string[]; mid: string[] }> = {
 export const pieces = (k: DressKind, r: () => number) => { const p = <T>(a: T[]) => a[(r() * a.length) | 0], S = SET[k]; return M[p(r() < 0.6 ? S.wall : S.mid)](r, p); };
 
 export function dress(b: Kit, R: Rect, y: number, o: Dress) {
-  const L = b.L, r = rng((o.seed ?? 0) * 97 + Math.abs(Math.round(R[0] * 7 + R[1] * 13 + y * 3)) + L.id * 5 + 1), pick = <T>(a: T[]) => a[(r() * a.length) | 0], S = SET[o.k], live = Math.min(1, (o.live ?? 0.6) * 1.3), odds = o.odds ?? 0.42;
+  const L = b.L, r = rng((o.seed ?? 0) * 97 + Math.abs(Math.round(R[0] * 7 + R[1] * 13 + y * 3)) + L.id * 5 + 1), pick = <T>(a: T[]) => a[(r() * a.length) | 0], S = SET[o.k], mad = insane() && L.id < 9, live = mad ? 1 : Math.min(1, (o.live ?? 0.6) * 1.3), odds = o.odds ?? 0.42;
   // punti del percorso dentro la stanza, fitti
   const W: [number, number][] = []; for (let i = 1; i < L.route.length; i++) { const [ax, az] = L.route[i - 1], [bx, bz] = L.route[i], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.35)); if (n > 90) continue; for (let k = 0; k <= n; k++) { const x = ax + ((bx - ax) * k) / n, z = az + ((bz - az) * k) / n; if (x > R[0] - 1.5 && x < R[2] + 1.5 && z > R[1] - 1.5 && z < R[3] + 1.5) W.push([x, z]); } }
   const near = (x: number, z: number) => { let bd = 99, q: [number, number] = [x, z + 1]; for (const p of W) { const d = Math.hypot(p[0] - x, p[1] - z); if (d < bd) { bd = d; q = p; } } return { d: bd, q }; };
@@ -72,7 +73,7 @@ export function dress(b: Kit, R: Rect, y: number, o: Dress) {
     for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) if (Math.abs(L.floorAt(x + i * hw, z + j * hd, y + 0.4) - y) > 0.12) return false; let ok = true; L.near(x, z, Math.max(hw, hd) + m, (s) => { if (s.y1 > y + 0.12 && s.y0 < y + 1.5 && s.x1 > x - hw - m && s.x0 < x + hw + m && s.z1 > z - hd - m && s.z0 < z + hd + m) ok = false; }); return ok;
   };
   const put = (P: Piece, x: number, z: number, d: Dir) => {
-    const n = near(x, z), lv = P.live && n.d < 4.6 && r() < live; if (lv) { P.live!(b, x, z, d, y).maybe(odds); return; } b.prop(P.g, x, z, { r: dirAng(d) + (P.w < 1 ? (r() - 0.5) * 0.4 : 0), y, solid: P.box ?? [(d === 'E' || d === 'W' ? P.d : P.w) * 0.46, (d === 'E' || d === 'W' ? P.w : P.d) * 0.46, P.h * 0.92] });
+    const n = near(x, z), lv = P.live && n.d < (mad ? 6.5 : 4.6) && r() < live; if (lv) { P.live!(b, x, z, d, y).maybe(odds); return; } b.prop(P.g, x, z, { r: dirAng(d) + (P.w < 1 ? (r() - 0.5) * 0.4 : 0), y, solid: P.box ?? [(d === 'E' || d === 'W' ? P.d : P.w) * 0.46, (d === 'E' || d === 'W' ? P.w : P.d) * 0.46, P.h * 0.92] });
   };
   const wall = o.wall ?? 0.85; let last = '';
   for (const side of ['N', 'W', 'E', 'S'] as Dir[]) {
@@ -83,7 +84,7 @@ export function dress(b: Kit, R: Rect, y: number, o: Dress) {
       put(P, x, z, inn); last = k; if (side === 'N' && P.h < 1.3 && o.pics !== false && r() < 0.6 && L.blocked(bx, bz, y, 0.05, 1.8)) b.deco(F.picture(pick([C.teal, C.pink, C.orange, C.purple]), pick([C.yellow, C.white, C.red]), 0.9 + r() * 0.5, 0.7), c, R[1] + 0.08, { y: y + 1.45 }); a += P.w + 0.12 + r() * (1.1 - wall) * 2;
     }
   }
-  const n = Math.round((((R[2] - R[0]) * (R[3] - R[1])) / 14.5) * (o.mid ?? 1)); for (let i = 0, t = 0; i < n && t < n * 14; t++) {
+  const n = Math.round((((R[2] - R[0]) * (R[3] - R[1])) / (mad ? 12 : 14.5)) * (o.mid ?? 1)); for (let i = 0, t = 0; i < n && t < n * 14; t++) {
     const P = M[pick(S.mid)](r, pick), x = R[0] + 0.7 + r() * (R[2] - R[0] - 1.4), z = R[1] + 0.7 + r() * (R[3] - R[1] - 1.4); if (P.h > 1.4 && z > R[3] - 2.2) continue; const q = near(x, z).q, dx = q[0] - x, dz = q[1] - z, d: Dir = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 'E' : 'W') : dz > 0 ? 'S' : 'N', sw = d === 'E' || d === 'W'; if (!free(x, z, (sw ? P.d : P.w) / 2, (sw ? P.w : P.d) / 2, 0.95, 0.72)) continue; put(P, x, z, d); i++;
   }
 }

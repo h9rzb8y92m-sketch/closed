@@ -1,6 +1,7 @@
 // Contromosse: il gioco osserva come si gioca e risponde. Mette in pausa? Torna indietro? Salta a caso? Gira in tondo? Era previsto.
 import * as THREE from 'three';
 import { G } from './ctx';
+import { insane } from './Insane';
 import { C, F } from '../graphics/MeshFactory';
 import { mesh, Shape } from '../graphics/Shape';
 import { angDiff, pick, rand, TAU } from './util';
@@ -24,7 +25,7 @@ export class Wits {
     const nb = navigator as unknown as { getBattery?: () => Promise<{ level: number; charging: boolean }> }; nb.getBattery?.().then((b) => { this.batt = b; }).catch(() => { /* il telefono non lo dice */ });
   }
   /** Una battuta con memoria: la stessa non torna prima di `gap` secondi. */
-  private say(key: string, text: string, gap = 240, now = false) { if ((!now && this.cool > 0) || G.level.hold || (this.done.get(key) ?? -1e9) > this.t - gap) return false; this.done.set(key, this.t); this.cool = 9; G.regia.say(text, 3.4); return true; }
+  private say(key: string, text: string, gap = 240, now = false) { if ((!now && this.cool > 0) || G.level.hold || (this.done.get(key) ?? -1e9) > this.t - gap) return false; this.done.set(key, this.t); this.cool = insane() ? 5.5 : 9; G.regia.say(text, 3.4); return true; }
   /** Nel menu principale: quanto tempo è mancato. */
   greeting() { let t = 0; try { t = +(localStorage.getItem(SEEN) ?? 0); } catch { /* idem */ } const h = t ? (Date.now() - t) / 36e5 : 0; if (!G.save.d.started || h < 8) return ''; const d = Math.floor(h / 24); return d < 1 ? T('È tornato. In Direzione hanno perso una scommessa.') : d === 1 ? T('Un giorno intero senza di noi. I mobili hanno pianto. Dal ridere.') : T('{n} giorni di assenza. Le sedie hanno tenuto il conto.', { n: d }); }
 
@@ -47,7 +48,7 @@ export class Wits {
   stayed() { if (++this.stays === 2) this.say('resta', 'Sapevamo che sarebbe rimasto.', 600, true); }
   jump() { const n = performance.now(), P = G.player.pos; this.jumps = this.jumps.filter((q) => n - q[0] < 5200); this.jumps.push([n, P.x, P.z]); if (this.jumps.length >= 6 && Math.hypot(P.x - this.jumps[0][1], P.z - this.jumps[0][2]) < 5 && G.regia.pace > 0 && !G.level.hold && !this.lamp && (this.done.get('lampada') ?? -1e9) < this.t - 45) { this.done.set('lampada', this.t); this.jumps = []; const m = mesh(new Shape().cyl(0.02, 0.02, 5, C.black, 0, 0.3, 0, { seg: 4 }).cone(0.5, 0.42, C.red, 0, 0, 0, { seg: 14 }).ball(0.15, C.glow, 0, 0.02, 0, { seg: 8, g: 1 }).build()); G.game.scene.add(m); this.lamp = m; this.lampT = 0; } }
   broke() { if (++this.smashed % 6 === 0) this.say('conto', T('Ha rotto {n} articoli innocenti. Totale: {p}.', { n: this.smashed, p: euro(this.smashed * 38.5) }), 1, true); }
-  dodge(t: Trap) { const p = G.player; if (p.state !== 'alive' || p.sheltered || Math.hypot(t.x - p.pos.x, t.z - p.pos.z) > 5) return; if (++this.dodges === 5) { this.dodges = 0; if (this.say('schiva', pick(['Cinque schivate. Chiamate gli anziani.', 'Complimenti per i riflessi. Adesso proviamo in due.']), 120, true)) { G.regia.pillow(3); const a = G.level.traps.filter((q) => biter(q) && Math.hypot(q.x - p.pos.x, q.z - p.pos.z) < 13); for (const q of a.slice(0, 4)) q.evil = true; } } }
+  dodge(t: Trap) { const p = G.player; if (p.state !== 'alive' || p.sheltered || Math.hypot(t.x - p.pos.x, t.z - p.pos.z) > 5) return; G.insane.dodged(t); if (++this.dodges === 5) { this.dodges = 0; if (this.say('schiva', pick(['Cinque schivate. Chiamate gli anziani.', 'Complimenti per i riflessi. Adesso proviamo in due.']), 120, true)) { G.regia.pillow(3); const a = G.level.traps.filter((q) => biter(q) && Math.hypot(q.x - p.pos.x, q.z - p.pos.z) < 13); for (const q of a.slice(0, 4)) q.evil = true; } } }
 
   // ───────────── effetti ─────────────
   /** Mentre non guardava, i mobili le si sono messi intorno. Non fanno niente. Guardano. */

@@ -12,7 +12,7 @@ import type { Pit } from '../entities/Traps';
 const DTS = 1 / 60;
 const alive = () => G.player.state === 'alive';
 /** Zerbino con scritta: a volte dice la verità. */
-export function mat(b: Kit, x: number, z: number, t = 'RESTI QUI') { b.deco(new Shape().box(1.7, 0.035, 1.1, 0x8a5a34, 0, 0, 0, { t: 'carpet', b: 0.01, sh: 0 }).box(1.5, 0.01, 0.9, 0xb98a4a, 0, 0.034, 0, { t: 'carpet', b: 0.004, sh: 0 }).build(), x, z); b.text(t, x, 0.05, z, 1.4, 0.5, { rx: -Math.PI / 2, bg: 'none', fg: '#4a2c18' }); }
+export function mat(b: Kit, x: number, z: number, t = 'RESTI QUI') { b.deco(new Shape().box(1.7, 0.035, 1.1, 0x8a5a34, 0, 0, 0, { t: 'carpet', b: 0.01, sh: 0 }).box(1.5, 0.01, 0.9, 0xb98a4a, 0, 0.034, 0, { t: 'carpet', b: 0.004, sh: 0 }).build(), x, z); b.text(t, x, 0.058, z, 1.4, 0.5, { rx: -Math.PI / 2, bg: 'none', fg: '#4a2c18' }); }
 
 // ───────────────────────── 1. LA FACCIATA ─────────────────────────
 /** Una casa di cartone cade sul corridoio. L'altoparlante urla di scappare; lo zerbino dice di restare. La finestra passa esattamente lì. */

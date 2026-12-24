@@ -382,7 +382,7 @@ export const EN: Record<string, string> = {
   'Cera fresca. Ovunque. Da adesso.': 'Fresh wax. Everywhere. Starting now.',
   'Risparmio energetico. Le trappole ci vedono lo stesso.': 'Energy saving. The traps can still see you.',
   'Al piano di sopra stanno spostando un armadio. Da soli.': 'They are moving a wardrobe upstairs. It is doing the moving.',
-  'Saldi sui palloni. Dall’alto.': 'Sale on balls. From above.',
+  'Ora di punta. I mobili hanno fretta. Lei è in mezzo.': 'Rush hour. The furniture is in a hurry. You are in the way.',
   'È inciampato in se stesso. Di nuovo.': 'Tripped over yourself. Again.',
   'Numeretti esauriti. Riprovi al prossimo distributore. Se ci arriva.': 'Out of tickets. Try the next machine. If you make it.',
   'Corona del Cliente Curioso': 'Curious Customer Crown',

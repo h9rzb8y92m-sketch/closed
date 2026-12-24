@@ -138,6 +138,13 @@ export class Shape {
     const N = [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0];
     this.ax = z1 - z0 > x1 - x0 ? 2 : 0; return this.emit(P, N, c, 0, y, 0, { sh: 0, ...o }, 0);
   }
+  /** Cornice piatta: rettangolo w×d a cui manca il rettangolo interno iw×id. Con le cornici un tappeto è un solo strato e non può sfarfallare. */
+  frame(w: number, d: number, iw: number, id: number, y: number, c: number, x = 0, z = 0, o: Opt = {}) {
+    const a = w / 2, b = d / 2, e = iw / 2, f = id / 2; if (iw <= 0 || id <= 0) return this.quad(x - a, z - b, x + a, z + b, y, c, o);
+    return this.quad(x - a, z - b, x + a, z - f, y, c, o).quad(x - a, z + f, x + a, z + b, y, c, o).quad(x - a, z - f, x - e, z + f, y, c, o).quad(x + e, z - f, x + a, z + f, y, c, o);
+  }
+  /** Corona circolare piatta (con r0 = 0 è un disco). */
+  ring(r0: number, r1: number, c: number, x = 0, y = 0, z = 0, o: Opt = {}) { return this.geo(r0 > 0 ? new THREE.RingGeometry(r0, r1, o.seg ?? 28) : new THREE.CircleGeometry(r1, o.seg ?? 28), c, x, y, z, { rx: -Math.PI / 2, sh: 0, ...o }, 0); }
   /** Disco piatto rivolto verso l'alto. */
   disc(r: number, c: number, x = 0, y = 0, z = 0, o: Opt = {}) {
     return this.geo(new THREE.CircleGeometry(r, o.seg ?? 20), c, x, y, z, { rx: -Math.PI / 2, sh: 0, ...o }, 0);

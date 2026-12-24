@@ -80,8 +80,8 @@ export class Level {
   zoneAt(kind: Zone['kind'], x: number, z: number, y: number) { let r: Zone | null = null; for (const q of this.zones) if (q.kind === kind && y >= q.y0 && y <= q.y1 && inRect(x, z, q.r)) r = q; return r; }
 
   update(dt: number) {
-    this.time += dt; const p = G.player.pos, fast = insane() ? 1.2 : 1; if (this.dirty.length) { const q = this.dirty; this.dirty = []; for (const f of q) f(); }
-    for (const t of this.traps) { const d = Math.max(Math.abs(t.x - p.x), Math.abs(t.z - p.z)); const near = d < t.range || t.always; if (near !== t.awake) { t.awake = near; t.root.visible = near && !t.hidden; } if (near) t.tick(t.ground ? dt : dt * fast); }
+    const own = this.id > 8, mad = !insane() ? 1 : own ? 1.2 : (1 + 0.25 * G.insane.grip) * G.insane.haste; /* gli ammezzati hanno regole e tempi loro */ this.time += dt * (mad > 1 && !own ? 1 + (mad - 1) * 0.6 : 1); const p = G.player.pos, fast = mad; if (this.dirty.length) { const q = this.dirty; this.dirty = []; for (const f of q) f(); }
+    for (const t of this.traps) { const d = Math.max(Math.abs(t.x - p.x), Math.abs(t.z - p.z)); const near = d < t.range || t.always; if (near !== t.awake) { t.awake = near; t.root.visible = near && !t.hidden; } if (near) t.tick(t.ground || t.even ? dt : dt * fast); }
     for (const i of this.items) i.tick(dt);
     for (const f of this.tickers) f(dt);
     if (G.player.state === 'alive') for (const t of this.triggers) if (!t.done && p.y >= t.y0 && p.y <= t.y1 && inRect(p.x, p.z, t.r)) { t.done = true; t.fn(); if (!t.once) t.done = false; }
@@ -127,12 +127,14 @@ export class Builder {
     const k = this.k; x0 *= k; z0 *= k; x1 *= k; z1 *= k; const y = (o.y ?? 0) + this.oy, st = o.st ?? 'plain', c = o.c ?? [C.cream, C.white], th = o.th ?? 0.7;
     const X0 = x0 + this.ox, X1 = x1 + this.ox, Z0 = z0 + this.oz, Z1 = z1 + this.oz, r = rng(Math.abs(Math.round(X0 * 13 + Z0 * 7 + y * 5)) + 3);
     if (!o.ghost) this.L.addSolid({ x0: X0, z0: Z0, x1: X1, z1: Z1, y0: y - th, y1: y, on: true, tag: o.tag ?? st });
+    // due pavimenti nello stesso posto e alla stessa quota si contendono i pixel: il secondo si disegna un velo più in alto
+    let up = 0; for (const q of this.laid) if (q[0] < X1 - 0.02 && q[2] > X0 + 0.02 && q[1] < Z1 - 0.02 && q[3] > Z0 + 0.02 && Math.abs(q[4] - (y + up)) < 0.005) up = q[4] + 0.007 - y; this.laid.push([X0, Z0, X1, Z1, y + up]);
     // bordo della pedana, spezzato in blocchi per il frustum culling
     const nx = Math.max(1, Math.ceil((X1 - X0) / CHUNK)), nz = Math.max(1, Math.ceil((Z1 - Z0) / CHUNK)), side = o.side ?? 0x9c7b5c;
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
       const a0 = X0 + ((X1 - X0) * i) / nx, a1 = X0 + ((X1 - X0) * (i + 1)) / nx, b0 = Z0 + ((Z1 - Z0) * j) / nz, b1 = Z0 + ((Z1 - Z0) * (j + 1)) / nz, ch = this.chunk((a0 + a1) / 2, (b0 + b1) / 2);
-      ch.flat.box(a1 - a0, th, b1 - b0, side, (a0 + a1) / 2, y - th - 0.03, (b0 + b1) / 2, { b: 0.02, sh: 0.4 });
-      this.tiles(ch.flat, a0, b0, a1, b1, y, st, c, r, [j === 0, j === nz - 1, i === 0, i === nx - 1]);
+      ch.flat.box(a1 - a0, th, b1 - b0, side, (a0 + a1) / 2, y + up - th - 0.03, (b0 + b1) / 2, { b: 0.02, sh: 0.4 });
+      this.tiles(ch.flat, a0, b0, a1, b1, y + up, st, c, r, [j === 0, j === nz - 1, i === 0, i === nx - 1]);
     }
     return this;
   }
@@ -145,7 +147,7 @@ export class Builder {
       case 'tile': each(1.5, (i, j, a, b) => { under(a, b, a + 1.5, b + 1.5, c[0], 0.86); q(a + 0.04, b + 0.04, a + 1.46, b + 1.46, c[(i * 7 + j * 3) % 5 === 0 ? 1 % c.length : 0], 0.97 + r() * 0.05); }); break;
       case 'wood': each(0.5, (i, j, a, b) => { if (((i + (j % 3) * 2) % 6 + 6) % 6 !== 0 && a > x0) return; const k = 0.92 + r() * 0.13; let e = a + 0.5; while (e < x1 && (((Math.round(e / 0.5) + (j % 3) * 2) % 6 + 6) % 6) !== 0) e += 0.5; q(a, b, e - 0.015, b + 0.485, c[(r() * c.length) | 0], k); q(a, b + 0.485, e, b + 0.5, shade(c[0], 0.72)); }); break;
       case 'stone': under(x0, z0, x1, z1, c[0], 0.8); each(1.2, (_i, _j, a, b) => { const m = 0.05 + r() * 0.05; q(a + m, b + m, a + 1.2 - m, b + 1.2 - m, c[(r() * c.length) | 0], 0.94 + r() * 0.1); }); break;
-      case 'slab': under(x0, z0, x1, z1, c[0], 0.7); each(2, (_i, j, a, b) => { const off = j & 1 ? 1 : 0; for (const o of [0, 1]) { const l = a + o * 2 - off; if (o) continue; q(l + 0.05, b + 0.05, l + 1.95, b + 1.95, c[(r() * c.length) | 0], 0.92 + r() * 0.12); } if (off) q(a + 1.05, b + 0.05, a + 2, b + 1.95, c[0], 0.95 + r() * 0.08); }); break;
+      case 'slab': under(x0, z0, x1, z1, c[0], 0.7); each(2, (_i, j, a, b) => { const off = j & 1 ? 1 : 0; for (const o of [0, 1]) { const l = a + o * 2 - off; if (o) continue; q(l + 0.05, b + 0.05, l + 1.95, b + 1.95, c[(r() * c.length) | 0], 0.92 + r() * 0.12); } if (off && a + 2 >= x1 - 0.001) q(a + 1.05, b + 0.05, a + 2, b + 1.95, c[0], 0.95 + r() * 0.08); }); break;
       case 'turf': each(2, (i, j, a, b) => q(a, b, a + 2, b + 2, c[(i + j) & 1], 0.98 + r() * 0.05)); each(1.3, (_i, _j, a, b) => { if (r() < 0.55) { const X = a + r() * 1.1, Z = b + r() * 1.1; if (X > x0 + 0.1 && X < x1 - 0.2 && Z > z0 + 0.1 && Z < z1 - 0.2) s.cone(0.05, 0.13, shade(c[0], r() < 0.5 ? 1.22 : 0.84), X, y, Z, { seg: 3 }).cone(0.04, 0.1, shade(c[0], 1.14), X + 0.08, y, Z + 0.04, { seg: 3 }); } }); break;
       case 'sand': each(2.5, (_i, _j, a, b) => q(a, b, a + 2.5, b + 2.5, c[0], 0.97 + r() * 0.05)); each(1.7, (_i, _j, a, b) => { const X = a + r() * 1.3, Z = b + r() * 1.3; if (X > x0 + 0.2 && X < x1 - 0.7 && Z > z0 + 0.1 && Z < z1 - 0.1) { s.quad(X, Z, X + 0.35 + r() * 0.3, Z + 0.05, y + 0.006, shade(c[0], 0.9)); if (r() < 0.12) s.dome(0.09, pickC(r, [C.pink, C.white, C.orange]), X, y, Z + 0.2, { seg: 7 }); } }); break;
       case 'snow': each(3, (_i, _j, a, b) => q(a, b, a + 3, b + 3, c[0], 0.965 + r() * 0.045)); each(1.6, (_i, _j, a, b) => { const X = a + r() * 1.2, Z = b + r() * 1.2, k = r(); if (X > x0 + 0.4 && X < x1 - 0.8 && Z > z0 + 0.3 && Z < z1 - 0.3) { if (k < 0.5) s.disc(0.16 + r() * 0.3, shade(c[0], 0.93), X, y + 0.006, Z, { seg: 8 }); else if (k < 0.62) s.dome(0.16 + r() * 0.16, shade(c[0], 1.03), X, y - 0.02, Z, { s: [1.3, 0.5, 1], seg: 8 }); } }); break;
@@ -160,15 +162,17 @@ export class Builder {
     }
     s.mat = null;
   }
+  /** tappeti già stesi (ingombro e quota): chi ci si posa sopra sale di uno spessore */ rugs: [number, number, number, number, number][] = [];
+  private laid: [number, number, number, number, number][] = [];
   /** Tappeto decorativo appoggiato sul pavimento. */
   rug(x0: number, z0: number, x1: number, z1: number, o: { c?: number[]; st?: 'gingham' | 'border' | 'stripe' | 'round'; y?: number } = {}) {
-    const K = this.k; x0 *= K; z0 *= K; x1 *= K; z1 *= K; const c = o.c ?? [C.red, C.white], y = (o.y ?? 0) + this.oy, X = (x0 + x1) / 2 + this.ox, Z = (z0 + z1) / 2 + this.oz, w = x1 - x0, d = z1 - z0, s = this.chunk(X, Z).flat, st = o.st ?? 'border';
-    if (st === 'round') { s.cyl(w / 2, w / 2, 0.03, c[0], X, y, Z, { seg: 30, sh: 0 }); for (let i = 1; i < 4; i++) s.cyl((w / 2) * (1 - i * 0.22), (w / 2) * (1 - i * 0.22), 0.004, c[i % c.length], X, y + 0.03 + i * 0.002, Z, { seg: 28, sh: 0 }); return this; }
-    s.box(w, 0.03, d, c[0], X, y, Z, { b: 0.01, sh: 0 });
-    const q = (a: number, b: number, e: number, f: number, k: number, dy = 0.034) => s.quad(X - w / 2 + a, Z - d / 2 + b, X - w / 2 + e, Z - d / 2 + f, y + dy, k);
+    const K = this.k; x0 *= K; z0 *= K; x1 *= K; z1 *= K; const c = o.c ?? [C.red, C.white], y = (o.y ?? 0) + this.oy, X = (x0 + x1) / 2 + this.ox, Z = (z0 + z1) / 2 + this.oz, w = x1 - x0, d = z1 - z0, s = this.chunk(X, Z).flat, st = o.st ?? 'border'; this.rugs.push([X - w / 2, Z - d / 2, X + w / 2, Z + d / 2, y]);
+    if (st === 'round') { s.cyl(w / 2, w / 2, 0.026, c[0], X, y, Z, { seg: 30, sh: 0 }); for (let i = 0; i < 4; i++) s.ring(i < 3 ? (w / 2) * (1 - (i + 1) * 0.22) : 0, (w / 2) * (1 - i * 0.22), c[i % c.length], X, y + 0.036, Z, { seg: 30 }); return this; }
+    s.box(w, 0.026, d, c[0], X, y, Z, { b: 0.01, sh: 0 });
+    const q = (a: number, b: number, e: number, f: number, k: number, dy = 0.036) => s.quad(X - w / 2 + a, Z - d / 2 + b, X - w / 2 + e, Z - d / 2 + f, y + dy, k);
     if (st === 'gingham') { const n = Math.round(w / 0.5), m = Math.round(d / 0.5), mid = mix(c[0], c[1], 0.5); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) q((i * w) / n, (j * d) / m, ((i + 1) * w) / n, ((j + 1) * d) / m, (i & 1) + (j & 1) === 2 ? c[0] : (i & 1) + (j & 1) === 1 ? mid : c[1]); for (let i = 0; i < n * 2; i++) for (const e of [-0.07, d]) q((i * w) / n / 2 + 0.05, e, (i * w) / n / 2 + 0.17, e + 0.07, c[1], 0.02); }
     else if (st === 'stripe') { const n = Math.round(w / 0.45); for (let i = 0; i < n; i++) q((i * w) / n, 0, ((i + 1) * w) / n, d, c[i % c.length]); }
-    else { q(0.18, 0.18, w - 0.18, d - 0.18, c[1]); q(0.32, 0.32, w - 0.32, d - 0.32, c[2] ?? c[0], 0.036); const n = Math.max(1, Math.round(w / 1.1)); for (let i = 0; i < n; i++) s.quad(X - w / 2 + ((i + 0.5) * w) / n - 0.16, Z - 0.16, X - w / 2 + ((i + 0.5) * w) / n + 0.16, Z + 0.16, y + 0.04, c[1]); }
+    else { s.frame(w, d, w - 0.36, d - 0.36, y + 0.036, c[0], X, Z).frame(w - 0.36, d - 0.36, w - 0.64, d - 0.64, y + 0.036, c[1], X, Z); const x0i = 0.32, x1i = w - 0.32, z0i = 0.32, z1i = d - 0.32, m = d / 2, in2 = c[2] ?? c[0], n = Math.max(1, Math.round(w / 1.1)); q(x0i, z0i, x1i, m - 0.16, in2); q(x0i, m + 0.16, x1i, z1i, in2); let at = x0i; for (let i = 0; i < n; i++) { const e = ((i + 0.5) * w) / n; if (e - 0.16 < at || e + 0.16 > x1i) continue; q(at, m - 0.16, e - 0.16, m + 0.16, in2); q(e - 0.16, m - 0.16, e + 0.16, m + 0.16, c[1]); at = e + 0.16; } q(at, m - 0.16, x1i, m + 0.16, in2); }
     return this;
   }
   /** Segnaletica dipinta: frecce, strisce. */

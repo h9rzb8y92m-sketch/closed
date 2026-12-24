@@ -15,11 +15,11 @@ export const laugh = (x: number, z: number, r = 9) => { for (const t of G.level.
 
 /** Tappeto SGAMBETT: si sfila mentre ci passi sopra. Faccia a terra, risate. */
 export class TripRug extends Trap {
-  name = 'Tappeto SGAMBETT'; private b: THREE.Mesh;
-  constructor(x: number, y: number, z: number, private o: { w: number; d: number; c?: number; c2?: number }) { super(x, y, z); const c = o.c ?? C.purple, k = o.c2 ?? C.cream; this.b = m(new Shape().box(o.w, 0.035, o.d, c, 0, 0, 0, { b: 0.01, sh: 0, t: 'carpet' }).box(o.w - 0.3, 0.008, o.d - 0.3, k, 0, 0.034, 0, { b: 0.002, sh: 0, t: 'carpet' }).box(o.w - 0.55, 0.008, o.d - 0.55, c, 0, 0.04, 0, { b: 0.002, sh: 0, t: 'carpet' }).build()); this.b.castShadow = false; this.root.add(this.b); }
+  name = 'Tappeto SGAMBETT'; private b: THREE.Mesh; /** spessore del tappeto fisso su cui è steso */ lift = 0;
+  constructor(x: number, y: number, z: number, private o: { w: number; d: number; c?: number; c2?: number }) { super(x, y, z); const c = o.c ?? C.purple, k = o.c2 ?? C.cream; this.b = m(new Shape().box(o.w, 0.028, o.d, c, 0, 0, 0, { b: 0.01, sh: 0, t: 'carpet' }).frame(o.w - 0.02, o.d - 0.02, o.w - 0.3, o.d - 0.3, 0.038, c, 0, 0, { t: 'carpet' }).frame(o.w - 0.3, o.d - 0.3, o.w - 0.55, o.d - 0.55, 0.038, k, 0, 0, { t: 'carpet' }).frame(o.w - 0.55, o.d - 0.55, 0, 0, 0.038, c, 0, 0, { t: 'carpet' }).build()); this.b.castShadow = false; this.root.add(this.b); }
   dispose() { this.b.geometry.dispose(); }
-  reset() { super.reset(); this.b.position.set(0, 0, 0); this.b.scale.set(1, 1, 1); }
-  protected run() { const P = G.player, o = this.o; if (this.st === 0) { if (P.state === 'alive' && P.onGround && P.stunT <= 0 && Math.hypot(P.vel.x, P.vel.z) > 2 && Math.abs(P.pos.y - this.y) < 0.4 && inRect(P.pos.x, P.pos.z, [this.x - o.w / 2 + 0.5, this.z - o.d / 2 + 0.35, this.x + o.w / 2 - 0.5, this.z + o.d / 2 - 0.35])) { this.go(1); P.blame(this).stun(0.75, P.vel.x * 0.75, P.vel.z * 0.75); G.regia.combo(); this.snd('fwip'); this.snd('smack'); setTimeout(() => laugh(this.x, this.z), 180); } } else { const k = clamp(this.tm / 0.25, 0, 1); this.b.position.x = -G.player.vel.x * 0.05 * k; this.b.scale.x = 1 - k * 0.45; this.b.position.y = Math.sin(k * Math.PI) * 0.15; if (this.tm > 3) this.reset(); } }
+  reset() { super.reset(); this.b.position.set(0, this.lift, 0); this.b.scale.set(1, 1, 1); }
+  protected run() { const P = G.player, o = this.o; if (this.st === 0) { if (P.state === 'alive' && P.onGround && P.stunT <= 0 && Math.hypot(P.vel.x, P.vel.z) > 2 && Math.abs(P.pos.y - this.y) < 0.4 && inRect(P.pos.x, P.pos.z, [this.x - o.w / 2 + 0.5, this.z - o.d / 2 + 0.35, this.x + o.w / 2 - 0.5, this.z + o.d / 2 - 0.35])) { this.go(1); P.blame(this).stun(0.75, P.vel.x * 0.75, P.vel.z * 0.75); G.regia.combo(); this.snd('fwip'); this.snd('smack'); setTimeout(() => laugh(this.x, this.z), 180); } } else { const k = clamp(this.tm / 0.25, 0, 1); this.b.position.x = -G.player.vel.x * 0.05 * k; this.b.scale.x = 1 - k * 0.45; this.b.position.y = this.lift + Math.sin(k * Math.PI) * 0.15; /* si ristende da solo, senza sparire e ricomparire */ if (this.tm > 2.6) { const u = clamp((this.tm - 2.6) / 0.4, 0, 1); this.b.position.x *= 1 - u; this.b.scale.x = 0.55 + 0.45 * smooth(u); if (u >= 1) this.go(0); } } }
 }
 
 /** Armadio SBERLA: l'anta si spalanca e ti spedisce dove non volevi andare. */
@@ -67,13 +67,14 @@ export class Creeper extends Trap {
 
 /** Pallone MATTJA: fisica vera, rimbalzi mai uguali, nessun preavviso. */
 export class WildBall extends Trap {
+  /** ultimo rimbalzo sentito: un pallone alla volta, se no è una grandinata */ static heard = -9;
   name = 'Pallone MATTJA'; private b: THREE.Mesh; private v = new THREE.Vector3(); private r: number;
   constructor(x: number, y: number, z: number, private o: { rect: Rect; r?: number; kind?: 'beach' | 'pouf' | 'toy'; c?: number; fury?: number }) { super(x, y, z); this.r = o.r ?? rand(0.45, 0.8); this.b = m(o.kind === 'pouf' ? F.pouf(this.r, o.c ?? C.orange) : F.beachBall(this.r)); this.root.add(this.b); if (o.kind === 'pouf') this.name = 'Pouf BOING'; this.range = 36; this.smash = true; }
-  reset() { super.reset(); const R = this.o.rect; this.root.position.set(rand(R[0] + 1, R[2] - 1), this.y + rand(0.8, 4), rand(R[1] + 1, R[3] - 1)); const a = rand(TAU), s = rand(2, 5.5); this.v.set(Math.sin(a) * s, rand(-1, 5), Math.cos(a) * s); }
+  reset() { super.reset(); const R = this.o.rect; this.root.position.set(rand(R[0] + 1, R[2] - 1), this.y + rand(0.8, 4), rand(R[1] + 1, R[3] - 1)); const a = rand(TAU), s = rand(2, 5.5); this.v.set(Math.sin(a) * s, rand(-1, 5), Math.cos(a) * s); if (!this.evil) { const p = this.root.position; this.v.set(0, 0, 0); p.y = Math.max(this.y, G.level.floorAt(p.x, p.z, this.y + 4.2)) + this.r; this.b.scale.setScalar(1); } }
   protected run(dt: number) {
     const p = this.root.position, R = this.o.rect, k = this.o.fury ?? 1, P = G.player; this.v.y -= 19 * dt; p.addScaledVector(this.v, dt); this.b.rotation.x += this.v.z * dt * 1.4; this.b.rotation.z -= this.v.x * dt * 1.4;
     for (const [a, lo, hi] of [['x', R[0], R[2]], ['z', R[1], R[3]]] as ['x' | 'z', number, number][]) if (p[a] < lo + this.r || p[a] > hi - this.r) { p[a] = clamp(p[a], lo + this.r, hi - this.r); this.v[a] *= -rand(0.7, 1.15); }
-    const f = Math.max(this.y, G.level.floorAt(p.x, p.z, p.y + 0.3)); if (p.y - this.r < f && this.v.y < 0) { p.y = f + this.r; const hard = Math.random(); this.v.y = (hard < 0.18 ? rand(2, 3.5) : hard > 0.8 ? rand(9, 11.5) : rand(5, 8.2)) * Math.sqrt(k); const a = Math.random() < 0.32 && P.state === 'alive' && !P.sheltered ? Math.atan2(P.pos.x - p.x, P.pos.z - p.z) : Math.atan2(this.v.x, this.v.z) + rand(-1.3, 1.3), s = rand(1.6, 6.2) * k; this.v.x = Math.sin(a) * s; this.v.z = Math.cos(a) * s; const d = Math.hypot(p.x - P.pos.x, p.z - P.pos.z); if (d < 14) G.audio.sfx('boing', clamp(1 - d / 15, 0.05, 0.6)); }
+    const f = Math.max(this.y, G.level.floorAt(p.x, p.z, p.y + 0.3)); if (p.y - this.r < f && this.v.y < 0) { p.y = f + this.r; const hard = Math.random(); this.v.y = (hard < 0.18 ? rand(2, 3.5) : hard > 0.8 ? rand(9, 11.5) : rand(5, 8.2)) * Math.sqrt(k); const a = Math.random() < 0.32 && P.state === 'alive' && !P.sheltered ? Math.atan2(P.pos.x - p.x, P.pos.z - p.z) : Math.atan2(this.v.x, this.v.z) + rand(-1.3, 1.3), s = rand(1.6, 6.2) * k; this.v.x = Math.sin(a) * s; this.v.z = Math.cos(a) * s; const d = Math.hypot(p.x - P.pos.x, p.z - P.pos.z); if (d < 10 && G.level.time - WildBall.heard > 0.16) { WildBall.heard = G.level.time; G.audio.sfx('boing', clamp(1 - d / 11, 0.05, 0.42)); } }
     const sq = clamp(1 - (p.y - f - this.r) * 4, 0, 1) * 0.2; this.b.scale.set(1 + sq, 1 - sq, 1 + sq); if (P.circle(p.x, p.z, this.r * 0.75, p.y - this.r, p.y + this.r * 0.8)) if (insane() && this.v.y > -8.5) { P.blame(this); G.insane.flip(p.x, p.z, this.v); } else if (this.kill(this.v.y < -3 ? 'squash' : 'launch', this.v.x, this.v.z)) this.snd('pallone');
   }
 }
@@ -94,6 +95,7 @@ export class SlamDoor extends Trap {
 
 /** Ombra IN SALDO: una copia scontata di te che rifà i tuoi passi, in ritardo. Se ti fermi, ti raggiunge. */
 export class Shadow extends Trap {
+  even = true;
   name = 'Tu (seconda scelta)'; private h = new Hero(); private q: number[][] = [];
   constructor(x: number, y: number, z: number, private o: { rect: Rect; lag?: number }) { super(x, y, z); this.root.add(this.h.root); this.always = true; this.h.root.traverse((c) => { const k = c as THREE.Mesh; if (k.isMesh) k.material = SHADE; }); this.root.position.set(0, 0, 0); }
   reset() { super.reset(); this.root.position.set(0, 0, 0); this.q = []; this.h.root.visible = false; }

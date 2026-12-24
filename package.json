@@ -1,6 +1,6 @@
 {
   "name": "closed-fuga-dalliperarredo",
-  "version": "4.0.1",
+  "version": "4.1.0",
   "description": "CLOSED! – Fuga dall'Iperarredo. Gioco 3D low-poly slapstick per mobile.",
   "scripts": {
     "dev": "vite",

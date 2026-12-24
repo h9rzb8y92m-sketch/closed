@@ -2,6 +2,25 @@
 
 La versione in uso si legge in piccolo nella schermata iniziale, in basso a destra. Per cambiarla: `src/version.ts` e `package.json`.
 
+## 4.1 — 24/12/2026
+
+**INSANE rifatta**
+
+- **Via i palloni a caso**, quelli dal soffitto compresi. I pochi previsti dalle zone sono la metà, più lenti e molto meno rumorosi.
+- **Ostacoli della zona più tosti:** più veloci, con più portata, ricarica breve e qualche collega in più.
+- **Troll insistenti:** chi ti elimina resta cattivo, chi viene schivato chiama un vicino, gli innocenti cambiano idea prima.
+- **Ora di punta:** per sei secondi e mezzo accelera tutto. Si alterna con un guasto tipico del reparto.
+- **Equilibrio più giusto:** un salto normale o strusciare un muro non fa più cadere quasi subito, e non si resta più a terra palleggiati all'infinito.
+- La difficoltà si allenta se si resta bloccati a lungo nello stesso tratto.
+
+**Correzioni**
+
+- **La fila dell'Ufficio Reclami:** il cordone ora ferma chi cammina e chi viene spinto. Il braccio riporta indietro solo chi lo salta.
+- **Tappeti che sfarfallano:** erano strati sovrapposti a 2-4 millimetri, o stesi uno dentro l'altro. Ora sono un solo strato. Corrette anche le lastre di pietra doppie, e la profondità dell'immagine è più precisa ovunque.
+- **Rulli di tappeto:** partono anche passandoci accanto.
+- **Botole:** quelle mimetizzate hanno una fessura sottile lungo il bordo e ogni tanto si assestano di un soffio.
+- Un pallone «innocente» non resta più sospeso a mezz'aria.
+
 ## 4.0.1 — 23/12/2026
 
 - **Personaggio inclinato:** in modalità normale ogni atterraggio aggiungeva un po' di sbandamento che non andava mai via, fino a camminare sdraiati. Lo sbandamento ora esiste solo in INSANE, dove si smaltisce.

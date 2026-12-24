@@ -1,6 +1,6 @@
 # CLOSED! – Fuga dall'Iperarredo
 
-Gioco 3D low-poly per telefono, versione 4.0.1: ti addormenti su un divano in esposizione, il megastore ha chiuso e i mobili ti odiano. Otto reparti su più livelli che cambiano a ogni morte, sei ammezzati in cui il gioco diventa un altro gioco, cunicoli e stanze da scovare, otto commissioni, quattro minigiochi, una modalità INSANE, una Direzione che commenta ogni figuraccia, un boss montato con gli arredi che ti hanno ucciso di più e una svendita finale. In italiano e in inglese.
+Gioco 3D low-poly per telefono, versione 4.1.0: ti addormenti su un divano in esposizione, il megastore ha chiuso e i mobili ti odiano. Otto reparti su più livelli che cambiano a ogni morte, sei ammezzati in cui il gioco diventa un altro gioco, cunicoli e stanze da scovare, otto commissioni, quattro minigiochi, una modalità INSANE, una Direzione che commenta ogni figuraccia, un boss montato con gli arredi che ti hanno ucciso di più e una svendita finale. In italiano e in inglese.
 
 Three.js, TypeScript, Vite. Nessun modello o texture esterna: ogni mobile e ogni materiale (legno, stoffa, mattoni, moquette) è costruito dal codice. La musica è sintetizzata in tempo reale, gli effetti mescolano sintesi e campioni.
 
@@ -184,7 +184,15 @@ Ogni ammezzato contiene il suo autopilota (`L.pilot`): `node tools/pilota.mjs 22
 
 ## Modalità INSANE
 
-Dalla schermata iniziale, con una partita salvata a parte. Ogni urto è una caduta scomposta, i palloni sono flipper, stare in piedi richiede equilibrio, i corpi restano per terra, un numeretto su due è esaurito e ogni tanto la Direzione cambia una regola. Dopo dodici resi nello stesso tratto i numeretti vengono riforniti (`MERCY` in `src/entities/Interactables.ts`). Regole e frequenze in `src/core/Insane.ts`, il corpo a molle in `src/entities/Ragdoll.ts`.
+Dalla schermata iniziale, con una partita salvata a parte. Gli ostacoli sono quelli della zona, solo molto più tosti:
+
+- **Di turno doppio:** i mobili del reparto sono più svelti, colpiscono da più lontano, si ricaricano subito e ce ne sono di più.
+- **Insistenti:** chi ti ha appena fatto fuori resta cattivo anche nella vita dopo, e se schivi un mobile ne parte un altro vicino.
+- **Ora di punta:** ogni 9-15 secondi tutto ciò che hai intorno accelera per sei secondi e mezzo. Si alterna con un guasto tipico del reparto (vento in giardino, pavimento unto in cucina, buio in ufficio).
+- **Un numeretto su due è esaurito** (dopo dodici resi nello stesso tratto vengono riforniti: `MERCY` in `src/entities/Interactables.ts`), ogni urto è una caduta scomposta e i corpi restano per terra.
+- **Presa che si allenta:** dopo una ventina di resi nello stesso tratto il reparto torna a velocità normale.
+
+Gli ammezzati tengono i loro tempi. I valori stanno in `src/core/Insane.ts`, `Regia.cast` e `Kit.mad`.
 
 ## Caricamento
 
@@ -218,7 +226,9 @@ Prima del titolo e prima di ogni reparto il gioco prepara materiali, forme e tex
 | `node tools/segreti.mjs` / `zero.mjs` | apre gli otto passaggi, attraversa il Reparto 0 fino al finale vero |
 | `node tools/esplora.mjs` / `favori.mjs` | attraversa cunicoli e zone nascoste; svolge commissioni e minigiochi |
 | `node tools/pilota.mjs 21` | fa giocare un ammezzato all'autopilota |
-| `node tools/insane.mjs` | cadute, palloni ed eventi della modalità INSANE |
+| `node tools/insane.mjs` | cadute ed eventi della modalità INSANE |
+| `node tools/coda.mjs` | la fila dell'Ufficio Reclami e i rulli che partono da vicino |
+| `node tools/strati.mjs` | superfici sovrapposte che possono sfarfallare |
 | `node tools/ritorno.mjs all` | dopo una morte ogni trappola dev'essere tornata al suo posto, visibile |
 | `node tools/tremolio.mjs` | misura lo sfarfallio dei pavimenti con la camera in movimento |
 | `node tools/carica.mjs` | schermate di caricamento, dall'avvio al secondo reparto |
